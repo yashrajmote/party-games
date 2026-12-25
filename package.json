@@ -1,0 +1,29 @@
+{
+  "name": "party-games",
+  "version": "0.1.0",
+  "description": "3D party games for the TV, with phones as controllers",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.js",
+    "bots": "node test/bots.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@mediapipe/tasks-vision": "1.5.0",
+    "express": "5.3.0",
+    "gsap": "3.15.1",
+    "postprocessing": "6.39.6",
+    "qrcode": "1.5.4",
+    "socket.io": "4.8.4",
+    "three": "0.187.0",
+    "three.quarks": "0.18.0"
+  },
+  "devDependencies": {
+    "socket.io-client": "4.8.4"
+  }
+}

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#1b1d4d">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Party controller</title>
+  <link rel="stylesheet" href="/controller/style.css">
+</head>
+<body>
+  <main id="app">
+    <section class="screen" id="s-join">
+      <h1 class="logo"><span>Bobble</span><span>Bash</span></h1>
+      <label class="field" id="code-field">Room code
+        <input id="code" maxlength="4" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="ABCD">
+      </label>
+      <button class="big" id="join-btn">Tap to join</button>
+      <p class="error" role="alert"></p>
+    </section>
+
+    <section class="screen" id="s-name">
+      <h2>What's your name?</h2>
+      <input id="name" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name">
+      <button class="big" id="name-btn">Next</button>
+      <div id="friends-box" hidden>
+        <p class="or">or pick yourself</p>
+        <div id="friends"></div>
+      </div>
+      <p class="error" role="alert"></p>
+    </section>
+
+    <section class="screen" id="s-face">
+      <h2>Show us your face</h2>
+      <p class="hint">Face the camera in good light. Include your whole face, chin to hairline.</p>
+      <label class="big file">Take a selfie<input type="file" id="selfie" accept="image/*" capture="user"></label>
+      <label class="plain file">Choose a photo<input type="file" id="library" accept="image/*"></label>
+      <p class="error" role="alert"></p>
+    </section>
+
+    <section class="screen" id="s-look">
+      <div id="preview"><div class="spinner" aria-label="Building your head"></div><img alt="Your 3D head" hidden></div>
+      <p class="notice" id="no-face" hidden>We couldn't find a face, so it's a flat photo. A brighter, closer photo works better.</p>
+      <div id="hair-styles" class="chips" role="group" aria-label="Hair style"></div>
+      <div id="hair-colors" class="swatches" role="group" aria-label="Hair color"></div>
+      <div class="row">
+        <button class="plain" id="retake">Retake</button>
+        <label class="plain file" id="shock-label"><span>Add shocked face</span><input type="file" id="shock" accept="image/*" capture="user"></label>
+      </div>
+      <button class="big" id="use">Use this</button>
+      <p class="error" role="alert"></p>
+    </section>
+
+    <section class="screen" id="s-play">
+      <header>
+        <strong id="me"></strong>
+        <button class="plain small" id="edit">Edit look</button>
+        <button class="plain small" id="mode" hidden></button>
+      </header>
+      <div id="emotes" role="group" aria-label="Reactions"></div>
+      <div id="pads">
+        <button class="pad" data-button="spin"><b>Spin</b><small>hold</small></button>
+        <button class="pad" data-button="dash"><b>Dash</b><small>hold, then let go</small></button>
+      </div>
+    </section>
+  </main>
+  <div id="banner" role="status" hidden></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/controller/main.js"></script>
+</body>
+</html>

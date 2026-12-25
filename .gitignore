@@ -1,0 +1,5 @@
+# Your photos stay on this Mac
+friends/*
+!friends/README.txt
+node_modules/
+.DS_Store

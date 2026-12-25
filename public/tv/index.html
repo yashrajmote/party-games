@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bobble Bash TV</title>
+  <link rel="stylesheet" href="/tv/style.css">
+  <script type="importmap">
+  { "imports": {
+    "three": "/lib/three/build/three.module.js",
+    "three/addons/": "/lib/three/examples/jsm/",
+    "rapier": "/lib/rapier/dist/rapier.mjs",
+    "gsap": "/lib/gsap/index.js",
+    "quarks.core": "/lib/quarks-core/quarks.core.esm.js",
+    "three.quarks": "/lib/quarks/three.quarks.esm.js",
+    "postprocessing": "/lib/postprocessing/index.js",
+    "mediapipe": "/lib/mediapipe/vision_bundle.mjs"
+  } }
+  </script>
+</head>
+<body>
+  <div id="frame">
+    <canvas id="game"></canvas>
+    <div id="tags"></div>
+    <aside id="card">
+      <h2>Grab your phone</h2>
+      <img id="qr" alt="QR code to join" src="/qr.svg">
+      <p>Room code</p>
+      <strong id="code"></strong>
+      <p id="address"></p>
+      <p id="count"></p>
+    </aside>
+    <div id="message" hidden></div>
+    <button id="start"><b>Click to start</b><span>Turns on sound and full screen</span></button>
+  </div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="/tv/main.js"></script>
+</body>
+</html>

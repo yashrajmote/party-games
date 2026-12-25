@@ -1,0 +1,34 @@
+:root { --ink: #1b1d4d; --cream: #fff6e3; --sun: #ffc21f; --coral: #ff4d5e; font-family: "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif; }
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; background: #0f1030; overflow: hidden; }
+/* Everything is laid out for a 1920 x 1080 TV, then scaled to fit any screen. */
+#frame { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; color: var(--ink); overflow: hidden; }
+#game { position: absolute; inset: 0; width: 1920px; height: 1080px; display: block; }
+#card {
+  position: absolute; right: 56px; top: 96px; width: 400px; padding: 32px 32px 28px; border-radius: 40px; text-align: center;
+  background: var(--cream); box-shadow: 0 14px 0 rgba(27,29,77,.28);
+}
+#card h2 { font-size: 40px; font-weight: 400; line-height: 1.05; margin-bottom: 20px; }
+#card img { width: 336px; height: 336px; border-radius: 20px; background: #fff; display: block; }
+#card p { font-size: 24px; margin-top: 18px; }
+#code { display: block; font-size: 84px; line-height: 1; font-weight: 400; letter-spacing: .08em; margin-right: -.08em; color: var(--coral); }
+#card #address { font-size: 19px; overflow-wrap: anywhere; }
+#card #count { padding-top: 16px; border-top: 4px dotted rgba(27,29,77,.25); }
+.tag {
+  position: absolute; left: 0; top: 0; display: grid; justify-items: center; gap: 8px; will-change: transform;
+}
+.tag b { font-weight: 400; font-size: 29px; padding: 6px 20px 8px; border-radius: 999px; color: #fff; background: var(--ink); border: 5px solid var(--me); white-space: nowrap; }
+.tag.away b { opacity: .55; }
+.tag.small b { font-size: 21px; padding: 3px 12px 5px; border-width: 4px; }
+.tag .test { display: none; gap: 8px; align-items: center; padding: 8px 14px; border-radius: 20px; background: var(--cream); font-size: 21px; white-space: nowrap; }
+.testing .tag .test { display: flex; }
+.lamp { padding: 5px 12px; border-radius: 12px; background: #d9d3c4; color: #6d6a7d; }
+.lamp.on { color: #fff; background: #2fc56d; box-shadow: 0 0 26px #2fc56d; }
+.testing .tag.small .test { font-size: 15px; gap: 4px; padding: 5px 7px; }
+.testing .tag.small .lamp { width: 17px; height: 17px; padding: 0; border-radius: 50%; font-size: 0; }
+#start { position: absolute; inset: 0; width: 100%; border: 0; cursor: pointer; font: inherit; background: rgba(15,16,48,.5); color: #fff; display: grid; place-content: center; gap: 18px; }
+#start b { font-weight: 400; font-size: 64px; padding: 28px 64px; border-radius: 999px; background: var(--sun); color: var(--ink); box-shadow: 0 14px 0 #c98a00; }
+#start span { font-size: 28px; }
+#start:focus-visible b { outline: 8px solid #fff; }
+#message { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 32px 48px; border-radius: 32px; background: var(--cream); font-size: 34px; text-align: center; max-width: 1100px; }
