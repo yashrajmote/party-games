@@ -5,7 +5,7 @@ const times = (n) => (n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`);
 // Each of these goes to someone who really did it the most. "what" is the thing that is counted.
 // "face" is how the winner reacts.
 export const AWARDS = [
-  { what: 'spinner', title: 'Most octopus hugs', line: (n) => `hugged it ${times(n)}`, face: 'dizzy' },
+  { what: 'spinner', title: 'Most octopus hugs', line: (n) => `${n} ${n === 1 ? 'hug' : 'hugs'}`, face: 'dizzy' },
   { what: 'duck', title: 'Duck magnet', line: (n) => `hit a duck ${times(n)}`, face: 'shocked' },
   { what: 'whirl', title: 'Dizziest captain', line: (n) => `went round a whirlpool ${times(n)}`, face: 'dizzy' },
   { what: 'rescue', title: 'Balloon VIP', line: (n) => `got carried ${times(n)}`, face: 'laughing' },
@@ -14,7 +14,7 @@ export const AWARDS = [
   { what: 'wall', title: 'Wallflower', line: (n) => `hit the wall ${times(n)}`, face: 'hurt' },
   { what: 'bump', title: 'Boat rage', line: (n) => `rammed people ${times(n)}`, face: 'angry' },
   { what: 'target', title: "Everyone's target", line: (n) => `got rammed ${times(n)}`, face: 'crying' },
-  { what: 'boost', title: 'Speed freak', line: (n) => `hit the arrows ${times(n)}`, face: 'laughing' },
+  { what: 'boost', title: 'Speed demon', line: (n) => `hit the arrows ${times(n)}`, face: 'laughing' },
   { what: 'clean', title: 'Squeaky clean', line: (n) => (n ? `only crashed ${times(n)}` : 'never crashed'), face: 'laughing', least: true },
 ];
 // For anyone who wasn't the most at anything.

@@ -44,6 +44,8 @@ First place gets 10 points, then 8, 6, 5, 4, 3 and 2. Everyone else gets 1.
 If you fall too far behind, balloons carry you to the back of the group. They never carry you past anyone.
 The first starting order is random. After that, whoever has the fewest points starts in front. The course is different every time.
 
+On the podium, everyone who raced gets a funny award, such as "Most octopus hugs". The game counts what really happened, so they're true. You can tap **Play again** at any time.
+
 ## Play Laser Heist
 
 Creep through the museum with your phone held flat like a tray. Move gently and your thief moves forward. Jolt it and the alarm goes off.
@@ -165,6 +167,7 @@ Press **Control + C** in that tab to remove them.
 - `public/tv/boats/` has the boats that Bumper Boats and Boat Race share
 - To change how the boats feel, edit the numbers in `FEEL` at the top of that game's `sim.js`.
 - `public/tv/games/boat-race/course.js` decides which obstacles are in a race
+- `public/tv/games/boat-race/awards.js` has the funny awards. Change the words to add your own jokes.
 - `public/tv/studio.*` is the head studio
 - `public/controller/` is the phone page, and `public/heist/` is the secure one for Laser Heist
 - `public/shared/heist/` has the Laser Heist rules, the numbers to tune (`settings.js`) and Vesper's lines (`script.js`)
