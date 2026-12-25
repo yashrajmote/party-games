@@ -23,7 +23,9 @@ export class Character {
   constructor({ id, color, scene, physics, effects, sound, scale = 1 }) {
     Object.assign(this, { id, color, scene, physics, effects, sound, scale });
     this.spot = { x: 0, y: 0, z: 0, yaw: 0 }; // where it stands
-    this.pose = { crouch: 0, arms: 0, spin: 0, dance: 0 };
+    this.pose = { crouch: 0, arms: 0, spin: 0, dance: 0, look: 0, nod: 0, lean: 0, roll: 0, tiptoe: 0 };
+    this.walk = 0; // how far through a step it is, when tiptoeing
+    this.carry = { x: 0, y: 0, z: 0 }; // speed of whatever it is riding
     this.limp = 0;
     this.air = false;
     this.phase = Math.random() * 9;
@@ -97,19 +99,41 @@ export class Character {
 
   // Fall in from the sky, flop, then get up.
   dropIn(height = 9) {
+    this.moveTo(height);
+    this.torso.setAngvel({ x: (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 }, true);
+    this.limp = 1;
+    this.falling = true;
+    this.getUpIn = Infinity;
+  }
+
+  // Jump straight to its spot, or some way above or below it.
+  moveTo(height = 0, speed = -2) {
     const s = this.spot;
     const at = [[0, STAND, 0], [0, STAND + HEAD_UP, 0], ...this.limbs.map((l) => [l.s * (l.arm ? 0.4 : 0.15), l.arm ? STAND : 0.2, 0])];
     this.bodies.forEach((body, i) => {
       body.setTranslation({ x: s.x + at[i][0], y: s.y + at[i][1] + height, z: s.z + at[i][2] }, true);
       body.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true);
-      body.setLinvel({ x: 0, y: -2, z: 0 }, true);
+      body.setLinvel({ x: 0, y: speed, z: 0 }, true);
       body.setAngvel({ x: 0, y: 0, z: 0 }, true);
     });
-    this.lastHeadSpeed.set(0, -2, 0);
-    this.torso.setAngvel({ x: (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 4, z: (Math.random() - 0.5) * 6 }, true);
-    this.limp = 1;
-    this.falling = true;
-    this.getUpIn = Infinity;
+    this.lastHeadSpeed.set(0, speed, 0);
+    this.limp = 0;
+    this.air = this.falling = false;
+    this.getUpIn = undefined;
+  }
+
+  // Thrown out of a boat: goes floppy and flies.
+  fling({ x, y, z }) {
+    this.limp = 1; this.air = this.falling = false; this.getUpIn = Infinity;
+    for (const body of this.bodies) body.setLinvel({ x: x + (Math.random() - 0.5) * 2, y, z: z + (Math.random() - 0.5) * 2 }, true);
+    this.torso.setAngvel({ x: z * 1.4, y: (Math.random() - 0.5) * 8, z: -x * 1.4 }, true);
+  }
+
+  // A knock: the head whips and squashes, but the player stays on their feet.
+  knock(x, z, power) {
+    this.squash.v -= Math.min(9, power);
+    const v = this.skull.angvel();
+    this.skull.setAngvel({ x: v.x + z * power, y: v.y + (Math.random() - 0.5) * power, z: v.z - x * power }, true);
   }
 
   flop(seconds = 1) { this.limp = 1; this.air = false; this.getUpIn = seconds; }
@@ -167,9 +191,9 @@ export class Character {
       this.skull.setGravityScale(this.air ? 1 : 1 - hold * 0.8, true);
       const sway = slow * 0.05 * (1 + this.pose.dance * 2);
       this.pull(this.torso, this.spot.x + sway, this.air ? null : wantY, this.spot.z, 520, 38, hold, dt);
-      this.turn(this.torso, q.copy(yawQ).multiply(q2.setFromEuler(lean.set(this.pose.crouch * 0.35, 0, -sway * 1.6))), 700, 40, hold, dt);
+      this.turn(this.torso, q.copy(yawQ).multiply(q2.setFromEuler(lean.set(this.pose.crouch * 0.35 + this.pose.lean, 0, -sway * 1.6 + this.pose.roll, 'XYZ'))), 700, 40, hold, dt);
       // Weakly damped on purpose: this is the bobble.
-      this.turn(this.skull, q.copy(yawQ).multiply(q2.setFromEuler(lean.set(slow * 0.05, Math.sin(t * 0.9 + this.phase) * 0.16, -sway * 2))), 900, 13, hold, dt);
+      this.turn(this.skull, q.copy(yawQ).multiply(q2.setFromEuler(lean.set(slow * 0.05 + this.pose.nod + this.pose.lean * 0.5, Math.sin(t * 0.9 + this.phase) * 0.16 + this.pose.look, -sway * 2 + this.pose.roll * 0.5, 'YXZ'))), 900, 13, hold, dt);
     } else {
       this.torso.setGravityScale(1, true);
       this.skull.setGravityScale(1, true);
@@ -180,11 +204,12 @@ export class Character {
       if (l.arm) {
         const up = Math.max(this.pose.arms, swing * 0.55);
         a.set(l.s * (0.36 + swing * 0.3 + up * 0.12), -0.2 + up * 0.75 + this.pose.crouch * 0.1 + beat * l.s * 0.05 * (1 + this.pose.dance * 3), 0.12 - this.pose.crouch * 0.5);
-      } else a.set(l.s * 0.18, -STAND + 0.1, 0.03);
+      } else a.set(l.s * 0.18, -STAND + 0.1, 0.03 + Math.cos(this.walk + l.s * 1.571) * 0.24 * this.pose.tiptoe);
+      const step = l.arm ? 0 : Math.max(0, Math.sin(this.walk + l.s * 1.571)) * 0.34 * this.pose.tiptoe; // big, careful, cartoon steps
       a.applyQuaternion(yawQ);
       const feetOnFloor = !l.arm && !this.air;
       const x = (feetOnFloor ? this.spot.x : pos.x) + a.x, z = (feetOnFloor ? this.spot.z : pos.z) + a.z;
-      const y = feetOnFloor ? ground + 0.1 : pos.y + a.y + (!l.arm ? 0.18 : 0);
+      const y = feetOnFloor ? ground + 0.1 + step : pos.y + a.y + (!l.arm ? 0.18 : 0);
       if (hold > 0) {
         this.pull(l.end, x, y, z, l.arm ? 150 : 700, l.arm ? 9 : 42, hold, dt);
         if (!l.arm) this.turn(l.end, yawQ, 500, 34, hold, dt);
@@ -196,12 +221,12 @@ export class Character {
   }
 
   pull(body, x, y, z, stiff, damp, hold, dt) {
-    const p = body.translation(), v = body.linvel(), k = hold * dt;
+    const p = body.translation(), v = body.linvel(), k = hold * dt, ride = this.carry;
     const lift = body.gravityScale() * GRAVITY;
     body.setLinvel({
-      x: v.x + ((x - p.x) * stiff - v.x * damp) * k,
-      y: y === null ? v.y : v.y + ((y - p.y) * stiff - v.y * damp + lift) * k,
-      z: v.z + ((z - p.z) * stiff - v.z * damp) * k,
+      x: v.x + ((x - p.x) * stiff - (v.x - ride.x) * damp) * k,
+      y: y === null ? v.y : v.y + ((y - p.y) * stiff - (v.y - ride.y) * damp + lift) * k,
+      z: v.z + ((z - p.z) * stiff - (v.z - ride.z) * damp) * k,
     }, true);
   }
 

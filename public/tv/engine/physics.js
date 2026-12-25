@@ -1,16 +1,10 @@
 // Real 3D physics, using Rapier.
 import RAPIER from 'rapier';
+import { HITS } from './hits.js';
+
+export { HITS };
 
 export const STEP = 1 / 120;
-
-// Collision groups. Limbs only touch the ground, heads also touch each other.
-const GROUND = 0x0001, LIMB = 0x0002, HEAD = 0x0004;
-const group = (member, hits) => ((member << 16) | hits) >>> 0;
-export const HITS = {
-  ground: group(GROUND, 0xffff),
-  limb: group(LIMB, GROUND),
-  head: group(HEAD, GROUND | HEAD),
-};
 
 export async function createPhysics() {
   await RAPIER.init();
@@ -22,10 +16,12 @@ export async function createPhysics() {
   return {
     RAPIER, world,
     onStep(fn) { steppers.add(fn); return () => steppers.delete(fn); },
-    update(dt) {
+    // speed below 1 is slow motion: just as many steps, but smaller ones, so it stays smooth.
+    update(dt, speed = 1) {
       left = Math.min(left + dt, 0.06);
+      world.timestep = STEP * speed;
       while (left >= STEP - 1e-6) {
-        for (const fn of steppers) fn(STEP);
+        for (const fn of steppers) fn(STEP * speed);
         world.step();
         left -= STEP;
       }

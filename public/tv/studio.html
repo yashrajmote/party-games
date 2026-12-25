@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Head studio</title>
+  <link rel="stylesheet" href="/tv/studio.css">
+  <script type="importmap">
+  { "imports": {
+    "three": "/lib/three/build/three.module.js",
+    "three/addons/": "/lib/three/examples/jsm/",
+    "gsap": "/lib/gsap/index.js",
+    "postprocessing": "/lib/postprocessing/index.js",
+    "mediapipe": "/lib/mediapipe/vision_bundle.mjs"
+  } }
+  </script>
+</head>
+<body>
+  <canvas id="game" aria-label="3D head. Drag to turn it, scroll to zoom."></canvas>
+  <aside>
+    <h1>Head studio</h1>
+    <div id="friends" role="group" aria-label="Friends"></div>
+    <p id="empty" hidden>Put photos in the friends folder, then reload this page.</p>
+    <section id="tools" hidden>
+      <h2>Hair</h2>
+      <div id="styles" class="chips" role="group" aria-label="Hair style"></div>
+      <div id="colors" class="swatches" role="group" aria-label="Hair color"></div>
+      <h2>Glasses</h2>
+      <div id="glasses" class="chips" role="group" aria-label="Glasses"></div>
+      <h2>Reactions</h2>
+      <div id="emotes" class="chips" role="group" aria-label="Reactions"></div>
+      <button id="save">Save this look</button>
+      <p id="note" role="status"></p>
+    </section>
+  </aside>
+  <p id="busy" role="status">Loading</p>
+  <script type="module" src="/tv/studio.js"></script>
+</body>
+</html>

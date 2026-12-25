@@ -234,11 +234,11 @@ export class Reactions {
 
   addHalo(count = 5) {
     const halo = new THREE.Group();
-    halo.position.y = 0.92;
+    halo.position.y = 1.04; // above tall hair
     halo.rotation.x = 0.16;
     for (let i = 0; i < count; i++) {
       const t = (i / count) * Math.PI * 2;
-      halo.add(mesh(starShape, gold, Math.cos(t) * 0.72, 0, Math.sin(t) * 0.72, 0.13));
+      halo.add(mesh(starShape, gold, Math.cos(t) * 0.78, 0, Math.sin(t) * 0.78, 0.13));
     }
     halo.scale.setScalar(0.001);
     this.group.add(halo);

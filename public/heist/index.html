@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b0d1c">
+  <title>Laser Heist</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section id="s-tap">
+      <h1>Laser<br>Heist</h1>
+      <p>Turn off silent mode, turn the volume up, and turn on Do Not Disturb.</p>
+      <button class="big" id="tap">Put your gloves on</button>
+      <p class="small">If your phone asks to share motion, tap Allow.</p>
+      <p class="error" role="alert"></p>
+    </section>
+
+    <section id="s-ring">
+      <div class="handset" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11 11 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1 11 11 0 0 0 .6 3.6 1 1 0 0 1-.25 1z"/></svg></div>
+      <h2>Unknown caller</h2>
+      <p id="ring-note">Waiting for the call...</p>
+      <button class="big answer" id="answer" hidden>Answer</button>
+    </section>
+
+    <section id="s-fit">
+      <div class="dial"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54"/><circle id="dial" cx="60" cy="60" r="54" pathLength="1"/></svg><b id="fit-count"></b></div>
+      <h2 id="fit-title"></h2>
+      <p id="fit-text"></p>
+    </section>
+
+    <section id="s-play">
+      <div id="tray" aria-hidden="true"><i id="bubble"></i><svg id="diamond" viewBox="0 0 100 100" hidden><path d="M25 18h50l20 24-45 48L5 42z" fill="#8ff3ff"/><path d="M25 18h50l-10 24H35z" fill="#e9fdff"/><path d="M5 42h30l15 48z" fill="#46c8ee"/><path d="M95 42H65L50 90z" fill="#2a9fd6"/><path d="M35 42h30L50 90z" fill="#7be6fb"/></svg></div>
+      <h2 id="word" role="status"></h2>
+      <p id="hint"></p>
+      <button id="quit" hidden>End game</button>
+    </section>
+
+    <section id="s-end">
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <button class="big" id="home">Back to the lobby</button>
+    </section>
+  </main>
+  <div id="banner" role="status" hidden></div>
+  <script src="/socket.io/socket.io.js"></script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

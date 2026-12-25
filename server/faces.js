@@ -1,10 +1,10 @@
 // Friends' photos from the friends/ folder, and checks on uploaded selfies.
 import { execFile } from 'node:child_process';
-import { mkdtemp, readdir, readFile, rm, stat } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { EXPRESSIONS } from '../public/shared/options.js';
+import { EXPRESSIONS, HAIR_COLORS, HAIR_STYLES } from '../public/shared/options.js';
 import { cleanName } from './room.js';
 
 const run = promisify(execFile);
@@ -29,6 +29,15 @@ export function isImage(buf) {
   return jpeg || png || webp;
 }
 
+// Keeps only the choices we know, so a damaged file can't break anything.
+export function cleanLook(look) {
+  const out = {};
+  if (HAIR_STYLES.some((h) => h.id === look?.style)) out.style = look.style;
+  if (HAIR_COLORS.some((h) => h.id === look?.color)) out.color = look.color;
+  if (typeof look?.glasses === 'boolean') out.glasses = look.glasses;
+  return Object.keys(out).length ? out : null;
+}
+
 export class FriendPhotos {
   constructor(folder) {
     this.folder = folder;
@@ -49,6 +58,21 @@ export class FriendPhotos {
     }
     for (const [key, f] of friends) if (!f.files.normal) friends.delete(key);
     return friends;
+  }
+
+  // Saved hair and glasses for each friend, in friends/looks.json.
+  async looks() {
+    try { return JSON.parse(await readFile(path.join(this.folder, 'looks.json'), 'utf8')) ?? {}; } catch { return {}; }
+  }
+
+  async look(name) { return cleanLook((await this.looks())[String(name).toLowerCase()]); }
+
+  async saveLook(name, look) {
+    const key = String(name).toLowerCase(), clean = cleanLook(look);
+    if (!clean || !(await this.list()).has(key)) return false;
+    const all = { ...(await this.looks()), [key]: clean };
+    await writeFile(path.join(this.folder, 'looks.json'), `${JSON.stringify(all, null, 2)}\n`);
+    return true;
   }
 
   async photo(name, expression = 'normal', size = 1400) {

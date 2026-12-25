@@ -43,6 +43,7 @@
       <p class="notice" id="no-face" hidden>We couldn't find a face, so it's a flat photo. A brighter, closer photo works better.</p>
       <div id="hair-styles" class="chips" role="group" aria-label="Hair style"></div>
       <div id="hair-colors" class="swatches" role="group" aria-label="Hair color"></div>
+      <div class="chips"><button id="glasses" aria-pressed="false">Glasses</button></div>
       <div class="row">
         <button class="plain" id="retake">Retake</button>
         <label class="plain file" id="shock-label"><span>Add shocked face</span><input type="file" id="shock" accept="image/*" capture="user"></label>
@@ -57,6 +58,13 @@
         <button class="plain small" id="edit">Edit look</button>
         <button class="plain small" id="mode" hidden></button>
       </header>
+      <p id="news" role="status"></p>
+      <div id="host-row" hidden>
+        <button class="big start" data-game="boats">Bumper Boats</button>
+        <button class="big start" data-game="race">Boat Race</button>
+        <button class="big start" data-game="heist">Laser Heist</button>
+        <button class="plain" id="to-lobby" hidden>Lobby</button>
+      </div>
       <div id="emotes" role="group" aria-label="Reactions"></div>
       <div id="pads">
         <button class="pad" data-button="spin"><b>Spin</b><small>hold</small></button>

@@ -3,3 +3,6 @@ friends/*
 !friends/README.txt
 node_modules/
 .DS_Store
+# Your friend's recordings as Vesper
+voice/recorded/*
+!voice/recorded/.gitkeep

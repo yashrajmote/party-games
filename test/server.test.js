@@ -1,6 +1,7 @@
 // Runs the real server and talks to it like a TV and some phones would.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { request } from 'node:http';
 import { after, before, describe, test } from 'node:test';
 import { io } from 'socket.io-client';
 
@@ -84,10 +85,49 @@ test('buttons, faces, reconnecting and host all reach the TV', async () => {
   assert.equal((await next(tv2, 'face')).id, sam.player.id);
 });
 
+test('starting a game needs the host and two ready players, and each phone gets its own news', async () => {
+  for (const s of open) { s.emit('leave'); } // clear out players from the other tests
+  await wait(80);
+  const tv = connect({ auth: { role: 'tv' } });
+  await next(tv, 'room');
+  const boss = await phone('Boss'), pal = await phone('Pal');
+  const start = (p) => p.s.emitWithAck('mode', 'boats');
+  assert.equal(boss.player.host, true);
+  assert.equal((await start(pal)).ok, false, 'only the host can start');
+  assert.match((await start(boss)).error, /2 players/);
+  boss.s.emit('ready', true); pal.s.emit('ready', true);
+  await wait(50);
+  const mode = next(tv, 'mode');
+  assert.equal((await start(boss)).ok, true);
+  assert.equal(await mode, 'boats');
+  await wait(50);
+  const news = next(pal.s, 'you');
+  let echoes = 0;
+  tv.on('players', () => { echoes++; });
+  tv.emit('game', { phase: 'play', round: 1, need: 3, playing: [boss.player.id, pal.player.id], alive: [boss.player.id], wins: { [pal.player.id]: 2 } });
+  const { game } = await news;
+  assert.deepEqual([game.afloat, game.playing, game.wins], [false, true, 2]);
+  await wait(50);
+  assert.equal(echoes, 0, 'news is never sent back to the TV, which would go round in circles');
+  // The other game can be started right after the first one, and tells phones which place they came in.
+  assert.equal((await boss.s.emitWithAck('mode', 'race')).ok, true);
+  await wait(50);
+  const placed = next(pal.s, 'you');
+  tv.emit('game', { phase: 'play', round: 2, need: 3, playing: [boss.player.id, pal.player.id], alive: [boss.player.id], wins: {}, places: { [pal.player.id]: 1 } });
+  const latest = await placed;
+  assert.deepEqual([latest.mode, latest.game.place, latest.game.afloat], ['race', 1, false]);
+  // A TV page that reloads goes back to the lobby.
+  tv.disconnect();
+  await wait(50);
+  assert.equal((await next(connect({ auth: { role: 'tv' } }), 'room')).mode, 'lobby');
+  boss.s.emit('leave'); pal.s.emit('leave');
+  await wait(50);
+});
+
 test('broken messages do not crash the server', async () => {
   const s = connect();
   await next(s, 'connect');
-  for (const e of ['join', 'check-room', 'selfie', 'use-friend', 'hair', 'button', 'emote', 'mode', 'ready']) { s.emit(e); s.emit(e, null); s.emit(e, 'x'); s.emit(e, { name: {} }); }
+  for (const e of ['join', 'check-room', 'selfie', 'use-friend', 'hair', 'button', 'emote', 'mode', 'ready', 'game', 'buzz']) { s.emit(e); s.emit(e, null); s.emit(e, 'x'); s.emit(e, { name: {} }); }
   const kid = await phone('Kid');
   for (const e of ['selfie', 'use-friend', 'hair', 'button', 'emote', 'mode']) { kid.s.emit(e); kid.s.emit(e, null); kid.s.emit(e, 7); }
   await wait(200);
@@ -98,5 +138,18 @@ test('broken messages do not crash the server', async () => {
 test('other websites cannot connect', async () => {
   const s = connect({ extraHeaders: { origin: 'http://evil.example' } });
   await assert.rejects(new Promise((done, fail) => { s.once('connect', done); s.once('connect_error', fail); }));
+});
+
+test('the head studio only answers this Mac', async () => {
+  const ask = (path, headers = {}, method = 'GET', body = '') => new Promise((done, fail) => {
+    const r = request(`${url}${path}`, { method, headers }, (res) => { res.resume(); done(res.statusCode); });
+    r.on('error', fail); r.end(body);
+  });
+  const json = { 'Content-Type': 'application/json' };
+  assert.equal(await ask('/studio/friends'), 200);
+  assert.equal(await ask('/studio/friends', { Host: `192.168.1.5:${PORT}` }), 403);
+  assert.equal(await ask('/studio/photo/Nobody/normal'), 404);
+  assert.equal(await ask('/studio/look/Nobody', json, 'POST', '{"style":"bob"}'), 400);
+  assert.equal(await ask('/studio/look/Nobody', { ...json, Origin: 'http://evil.example' }, 'POST', '{"style":"bob"}'), 403);
 });
 });

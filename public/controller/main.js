@@ -71,6 +71,7 @@ function showFriends(names) {
       openLook();
       const res = await ask('use-friend', { name });
       if (!res.ok) { show('face'); showError(res.error); }
+      if (res.look) hairTouched = true; // this friend already has a saved look
     };
     return b;
   }));
@@ -95,7 +96,7 @@ async function shrinkPhoto(file) {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(1, 1800 / Math.max(img.naturalWidth, img.naturalHeight));
     const c = document.createElement('canvas');
     c.width = Math.round(img.naturalWidth * scale);
     c.height = Math.round(img.naturalHeight * scale);
@@ -127,6 +128,7 @@ $('#shock').onchange = (e) => sendPhoto(e.target, 'shocked');
 // ---------- 4. Look ----------
 const previewImg = $('#preview img');
 let previewTimer;
+let photoGlasses = false; // the TV spotted glasses in the photo
 function openLook() {
   hairTouched = false;
   previewImg.hidden = true;
@@ -140,7 +142,9 @@ function openLook() {
     if (previewImg.hidden) showError('The TV has not answered. Is the TV page open on the Mac?');
   }, 12000);
 }
-socket.on('preview', ({ expression, image, found, hairGuess }) => {
+socket.on('preview', ({ expression, image, found, hairGuess, glasses }) => {
+  photoGlasses = glasses;
+  markHair();
   if (expression === 'shocked') $('#shock-label span').textContent = 'Shocked face added';
   if (expression === 'normal') {
     $('#no-face').hidden = found;
@@ -162,6 +166,7 @@ function sendHair(change) {
 function markHair() {
   for (const b of $('#hair-styles').children) b.setAttribute('aria-pressed', b.dataset.id === me?.hair.style);
   for (const b of $('#hair-colors').children) b.setAttribute('aria-pressed', b.dataset.id === me?.hair.color);
+  $('#glasses').setAttribute('aria-pressed', me?.hair.glasses ?? photoGlasses);
 }
 $('#hair-styles').append(...HAIR_STYLES.map((h) => {
   const b = document.createElement('button');
@@ -178,12 +183,36 @@ $('#hair-colors').append(...HAIR_COLORS.map((h) => {
   b.onclick = () => { hairTouched = true; sendHair({ color: h.id }); };
   return b;
 }));
+$('#glasses').onclick = () => sendHair({ glasses: !(me.hair.glasses ?? photoGlasses) });
 $('#retake').onclick = () => show('face');
 $('#use').onclick = () => { socket.emit('ready', true); show('play'); };
 
 // ---------- 5. Controller ----------
+// Each game can name the two buttons in its own way.
+const GAMES = {
+  boats: { name: 'Bumper Boats', pads: [['Spin', 'hold'], ['Dash', 'hold, then let go']] },
+  race: { name: 'Boat Race', pads: [['Up', 'hold to steer up the TV'], ['Down', 'hold to steer down the TV']] },
+  heist: { name: 'Laser Heist', pads: [['Spin', 'hold'], ['Dash', 'hold, then let go']] },
+  check: { name: 'Phone check', pads: [['Spin', 'hold'], ['Dash', 'hold, then let go']] },
+};
 $('#edit').onclick = () => show(me.faces.length ? 'look' : 'face');
-$('#mode').onclick = () => socket.emit('mode', me.mode === 'test' ? 'lobby' : 'test');
+let sureTimer;
+$('#mode').onclick = async () => {
+  if (!(me.mode in GAMES)) return socket.emit('mode', me.mode === 'test' ? 'lobby' : 'test');
+  // Ending a game takes two taps, so nobody does it by accident.
+  if ($('#mode').dataset.sure) { clearTimeout(sureTimer); delete $('#mode').dataset.sure; return socket.emit('mode', 'lobby'); }
+  $('#mode').dataset.sure = 'yes';
+  $('#mode').textContent = 'Tap again to end';
+  sureTimer = setTimeout(() => { delete $('#mode').dataset.sure; if (me) setMe(me); }, 2500);
+  return undefined;
+};
+const starters = [...document.querySelectorAll('.start')];
+for (const b of starters) b.onclick = async () => {
+  if (b.dataset.game === 'heist') $('#news').textContent = 'Opening a secure line. This takes a few seconds.';
+  const res = await ask('mode', b.dataset.game);
+  if (!res.ok) { $('#news').textContent = res.error; }
+};
+$('#to-lobby').onclick = () => socket.emit('mode', 'lobby');
 $('#emotes').append(...EMOTES.map((e) => {
   const b = document.createElement('button');
   b.textContent = e.icon;
@@ -219,13 +248,59 @@ function setMe(player) {
   me = player;
   document.documentElement.style.setProperty('--me', player.color);
   $('#me').textContent = player.name;
-  $('#mode').hidden = !player.host;
-  $('#mode').textContent = player.mode === 'test' ? 'Back to lobby' : 'Test screen';
+  if (!$('#mode').dataset.sure) $('#mode').textContent = player.mode in GAMES ? 'End game' : player.mode === 'test' ? 'Back to lobby' : 'Test screen';
+  const { game } = player, playing = player.mode in GAMES, finished = game?.phase === 'final';
+  $('#edit').hidden = playing;
+  $('#mode').hidden = !player.host || finished;
+  $('#host-row').hidden = !player.host || !(player.mode === 'lobby' || finished);
+  $('#to-lobby').hidden = !finished;
+  for (const b of starters) { b.textContent = finished && b.dataset.game === player.mode ? 'Play again' : GAMES[b.dataset.game].name; b.disabled = !player.canStart; }
+  pads.forEach((pad, i) => { const [title, hint] = (GAMES[player.mode] ?? GAMES.boats).pads[i]; pad.querySelector('b').textContent = title; pad.querySelector('small').textContent = hint; });
+  $('#s-play').classList.toggle('race', player.mode === 'race');
+  $('#news').textContent = newsFor(player);
+  $('#s-play').classList.toggle('sunk', playing && Boolean(game) && !game.afloat && !(player.mode === 'race' && game.phase === 'over'));
   markHair();
 }
+// One short line about what is going on, just for this player.
+function newsFor({ mode, host, canStart, game }) {
+  if (mode === 'test') return 'Test screen: press the buttons and watch the TV';
+  if (!(mode in GAMES)) return host ? (canStart ? 'Everyone in? Pick a game.' : 'You need one more player to start.') : 'Try the buttons while you wait';
+  if (mode === 'heist' || mode === 'check') return 'Moving your phone to the secure page...';
+  if (!game) return 'Get ready!';
+  if (game.phase === 'final') return game.won ? 'You are the champion!' : 'Good game!';
+  if (!game.playing) return `You join in the next ${mode === 'race' ? 'race' : 'round'}`;
+  if (mode === 'race') return raceNews(game);
+  if (game.phase === 'over') return game.won ? 'You won the round!' : `Rounds won: ${game.wins} of ${game.need}`;
+  if (!game.afloat) return 'Splash! You are out. Tap a face to heckle.';
+  if (game.phase === 'ready') return `Round ${game.round}. Get ready!`;
+  return `Stay in the pool! Rounds won: ${game.wins} of ${game.need}`;
+}
+const nth = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+function raceNews({ phase, round, need, place, wins }) {
+  if (phase === 'ready') return `${round === need ? 'Final race: double points!' : `Race ${round} of ${need}.`} Tap Up or Down to find your boat.`;
+  if (place) return `You came ${nth(place)}! ${phase !== 'over' ? 'Tap a face to heckle.' : round === need ? 'Who won it all? Watch the TV!' : `${wins} points so far`}`;
+  return 'Go! Dodge everything!';
+}
+// iPhones don't let web pages vibrate, so a hit also shakes and flashes the buttons.
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+socket.on('buzz', (ms) => {
+  navigator.vibrate?.(ms);
+  const far = calm.matches ? 0 : 5 + ms / 18, at = (x, y, light) => ({ transform: `translate(${x * far}px, ${y * far}px)`, filter: `brightness(${light})` });
+  $('#pads').animate?.([at(0, 0, 1), at(-1, 0.4, 1.7), at(0.9, -0.5, 1.5), at(-0.5, 0.3, 1.2), at(0, 0, 1)], { duration: 200 + ms, easing: 'ease-out' });
+});
+// Games that use movement happen on a secure page, which brings the phone back here afterward.
+let leaving = false;
+function goToSecurePage({ door, ready }) {
+  if (!door || !ready || leaving) return;
+  leaving = true;
+  letGo();
+  location.href = `${door}~${encodeURIComponent(`${location.origin}/controller`)}`; // so it can find its way back
+}
+window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); }); // came back with the Back button
 socket.on('you', (player) => {
   setMe(player);
   if (screen === 'play') banner(player.tv ? '' : 'Waiting for the TV page on the Mac');
+  goToSecurePage(player);
 });
 socket.on('are-you-there', (cb) => cb());
 socket.on('replaced', () => {

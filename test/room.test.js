@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isImage, parsePhotoName } from '../server/faces.js';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { FriendPhotos, cleanLook, isImage, parsePhotoName } from '../server/faces.js';
 import { isThisMac, wifiAddress } from '../server/network.js';
 import { Room, cleanName, makeRoomCode } from '../server/room.js';
 
@@ -106,4 +109,49 @@ test('Wi-Fi is preferred over a VPN, and only this Mac counts as local', () => {
   assert.equal(wifiAddress({ lo0: v4('127.0.0.1', true) }), null);
   assert.equal(isThisMac('::ffff:127.0.0.1'), true);
   assert.equal(isThisMac('192.168.1.20'), false);
+});
+
+test('glasses can be switched on and off, and junk is ignored', () => {
+  const room = new Room('ABCD');
+  const { player } = room.join({ code: 'ABCD', name: 'Sam' });
+  assert.equal(player.hair.glasses, undefined); // the TV decides from the photo
+  room.setHair(player.id, { glasses: true });
+  assert.equal(player.hair.glasses, true);
+  room.setHair(player.id, { glasses: 'yes' });
+  assert.equal(player.hair.glasses, true);
+  room.setHair(player.id, { glasses: false });
+  assert.equal(player.hair.glasses, false);
+});
+
+test('a saved look keeps only choices we know', () => {
+  assert.deepEqual(cleanLook({ style: 'buzz', color: 'black', glasses: true, extra: 1 }), { style: 'buzz', color: 'black', glasses: true });
+  assert.deepEqual(cleanLook({ style: 'nope', color: 'pink' }), { color: 'pink' });
+  for (const junk of [null, undefined, 7, 'x', {}, { style: {} }]) assert.equal(cleanLook(junk), null);
+});
+
+test('looks are saved per friend, and a broken file does no harm', async () => {
+  const folder = await mkdtemp(path.join(tmpdir(), 'looks-'));
+  try {
+    await writeFile(path.join(folder, 'Sam.jpg'), 'photo');
+    const friends = new FriendPhotos(folder);
+    assert.equal(await friends.look('Sam'), null);
+    assert.equal(await friends.saveLook('sam', { style: 'bob', color: 'pink' }), true);
+    assert.deepEqual(await friends.look('SAM'), { style: 'bob', color: 'pink' });
+    assert.equal(await friends.saveLook('Stranger', { style: 'bob' }), false);
+    assert.equal(await friends.saveLook('Sam', { style: 'nope' }), false);
+    assert.deepEqual(Object.keys(JSON.parse(await readFile(path.join(folder, 'looks.json'), 'utf8'))), ['sam']);
+    assert.deepEqual([...(await friends.list()).keys()], ['sam']); // looks.json is not a friend
+    await writeFile(path.join(folder, 'looks.json'), '{ broken');
+    assert.equal(await friends.look('Sam'), null);
+  } finally { await rm(folder, { recursive: true }); }
+});
+
+test('pretend players never become the host', () => {
+  const room = new Room('ABCD');
+  const bot = join(room, 'Bolt', { bot: true }).player;
+  assert.equal(bot.host, false);
+  const sam = join(room, 'Sam').player;
+  assert.equal(sam.host, true);
+  room.disconnect(sam.id);
+  assert.equal(bot.host, false);
 });

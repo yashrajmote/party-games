@@ -1,0 +1,72 @@
+/* Everything flat that Laser Heist shows on the TV. */
+#heist { position: absolute; inset: 0; pointer-events: none; color: #f4ead2; --gold: #e9b44c; --night: #0b0d1c; }
+#heist > * { position: absolute; }
+#heist .shade { inset: 0; background: #05060f; opacity: 0; }
+#heist .red { inset: 0; box-shadow: inset 0 0 340px 90px rgba(255,20,45,.85); opacity: 0; transition: opacity .16s; }
+#heist .red.on { opacity: 1; }
+#heist .word { left: 0; right: 0; top: 92px; text-align: center; font-size: 190px; line-height: 1; color: #fff; -webkit-text-stroke: 26px #a3132b; paint-order: stroke fill; }
+#heist .bells { left: 56px; top: 44px; display: flex; gap: 16px; align-items: center; font-size: 30px; }
+#heist .bells i { width: 54px; height: 54px; border-radius: 50%; background: #2a2f55; border: 5px solid #4b5490; }
+#heist .bells i.on { background: #ff2438; border-color: #ffc0c6; box-shadow: 0 0 34px #ff2438; }
+#heist .room { right: 56px; top: 44px; text-align: right; font-size: 40px; color: var(--gold); }
+#heist .room small { display: block; font-size: 26px; color: #c9cdf0; }
+#heist .way { left: 560px; right: 560px; top: 62px; height: 24px; border-radius: 99px; background: rgba(11,13,28,.75); border: 4px solid var(--gold); overflow: hidden; }
+#heist .way i { display: block; height: 100%; background: var(--gold); transform-origin: 0 50%; transform: scaleX(0); }
+#heist .clock { left: 0; right: 0; top: 104px; text-align: center; font-size: 150px; line-height: 1; font-variant-numeric: tabular-nums; -webkit-text-stroke: 18px var(--night); paint-order: stroke fill; }
+#heist .clock.late { color: #ff4a5c; }
+#heist .title { left: 0; right: 0; top: 330px; text-align: center; font-size: 210px; line-height: .92; color: var(--gold); -webkit-text-stroke: 26px var(--night); paint-order: stroke fill; }
+#heist .title small { display: block; font-size: 58px; margin-top: 30px; color: #f4ead2; -webkit-text-stroke: 14px var(--night); }
+#heist .vesper { left: 0; right: 0; bottom: 34px; width: fit-content; margin: 0 auto; max-width: 1640px; padding: 12px 44px 18px; border-radius: 30px; background: rgba(8,10,24,.88); border: 4px solid var(--gold); text-align: center; font-size: 46px; line-height: 1.2; text-wrap: balance; }
+#heist .vesper b { display: block; font-weight: 400; font-size: 26px; color: var(--gold); }
+#heist .phones { left: 50%; top: 150px; transform: translateX(-50%); display: flex; gap: 18px; }
+#heist .phones div { width: 196px; padding: 16px 12px 18px; border-radius: 28px; background: rgba(8,10,24,.86); border: 5px solid var(--me); text-align: center; font-size: 26px; }
+#heist .phones span { display: block; font-size: 21px; margin-top: 6px; color: #c9cdf0; }
+#heist .phones .in span { color: #6dffb0; }
+/* Security footage */
+#game.footage { filter: grayscale(1) brightness(2.5) contrast(1.05); }
+.watching #tags, #heist.watching :is(.bells, .way, .clock, .vesper) { visibility: hidden; }
+#heist.watching .red { transition: none; }
+#heist .cctv { inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,.3) 0 3px, transparent 3px 7px), radial-gradient(ellipse at center, transparent 48%, rgba(0,0,0,.72)); font-family: "SF Mono", Menlo, monospace; font-size: 38px; color: #e8f0e8; }
+#heist .cctv > * { position: absolute; }
+#heist .cctv .rec { left: 84px; top: 70px; } #heist .cctv .rec::before { content: ""; display: inline-block; width: 28px; height: 28px; margin-right: 18px; border-radius: 50%; background: #ff2438; animation: rec 1.2s steps(2) infinite; }
+@keyframes rec { 50% { opacity: .15; } }
+#heist .cctv .when { right: 84px; top: 70px; }
+#heist .cctv .roll { left: 0; right: 0; height: 110px; background: rgba(255,255,255,.07); animation: roll 3.1s linear infinite; }
+@keyframes roll { from { top: -12%; } to { top: 110%; } }
+#heist .cctv .who { left: 0; right: 0; bottom: 74px; text-align: center; }
+#heist .cctv .who b { display: inline-block; padding: 12px 46px 18px; font: 400 112px/1.05 "Arial Rounded MT Bold", system-ui, sans-serif; color: #fff; background: #d3122e; }
+#heist .cctv .who span { display: table; margin: 16px auto 0; padding: 8px 26px; background: rgba(0,0,0,.72); }
+#heist .cctv .mark { --s: 200px; width: var(--s); height: var(--s); margin: calc(var(--s) / -2) 0 0 calc(var(--s) / -2); --c: #ff2438; --b: 8px; --l: 26%;
+  background: linear-gradient(var(--c) 0 0) 0 0 / var(--l) var(--b), linear-gradient(var(--c) 0 0) 0 0 / var(--b) var(--l), linear-gradient(var(--c) 0 0) 100% 0 / var(--l) var(--b), linear-gradient(var(--c) 0 0) 100% 0 / var(--b) var(--l), linear-gradient(var(--c) 0 0) 0 100% / var(--l) var(--b), linear-gradient(var(--c) 0 0) 0 100% / var(--b) var(--l), linear-gradient(var(--c) 0 0) 100% 100% / var(--l) var(--b), linear-gradient(var(--c) 0 0) 100% 100% / var(--b) var(--l); background-repeat: no-repeat; }
+/* Mugshots */
+#heist .mugs { inset: 0; display: grid; align-content: center; justify-items: center; gap: 34px; background: #11142a; }
+#heist .mugs h3 { font-weight: 400; font-size: 92px; color: var(--gold); }
+#heist .mugs .row { display: grid; grid-template-columns: repeat(var(--n), 380px); gap: 24px 26px; justify-content: center; }
+#heist .mugs.many .row { grid-template-columns: repeat(var(--n), 330px); }
+#heist .mug { height: 440px; position: relative; overflow: hidden; border: 10px solid #f4ead2; background: repeating-linear-gradient(0deg, #8d97b8 0 4px, transparent 4px 62px), #c5cde0; box-shadow: 0 18px 40px rgba(0,0,0,.5); }
+#heist .mugs.many .mug { height: 350px; }
+#heist .mug img { position: absolute; left: 50%; bottom: 84px; height: 78%; transform: translateX(-50%); }
+#heist .mug div { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 14px; background: #1b1f3d; color: #fff; text-align: center; }
+#heist .mug b { display: block; font-weight: 400; font-size: 38px; line-height: 1.1; color: var(--me); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#heist .mug span { font-size: 23px; }
+/* The end */
+#heist .credits { left: 90px; top: 150px; width: 820px; display: grid; gap: 14px; }
+#heist .credits h3 { font-weight: 400; font-size: 100px; line-height: .95; color: var(--gold); -webkit-text-stroke: 18px var(--night); paint-order: stroke fill; margin-bottom: 14px; }
+#heist .credits div { display: flex; align-items: center; gap: 20px; padding: 8px 30px 8px 8px; border-radius: 99px; background: rgba(8,10,24,.86); border: 4px solid var(--me); font-size: 34px; }
+#heist .credits img { width: 66px; height: 66px; border-radius: 50%; object-fit: cover; background: var(--me); }
+#heist .credits span { margin-left: auto; font-size: 28px; color: #c9cdf0; }
+#heist .credits.many { gap: 8px; } #heist .credits.many div { font-size: 28px; padding: 4px 24px 4px 4px; } #heist .credits.many img { width: 50px; height: 50px; } #heist .credits.many span { font-size: 23px; }
+/* Phone check */
+#check { position: absolute; inset: 0; color: #f4ead2; }
+#check .who { position: absolute; top: 540px; text-align: center; font-size: 28px; }
+#check .who b { display: block; font-weight: 400; color: var(--me); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#check .who em { display: block; font-style: normal; font-size: 34px; }
+#check .meter { position: relative; height: 22px; margin: 10px 0 6px; border-radius: 9px; background: #1b2145; overflow: hidden; }
+#check .meter i { position: absolute; inset: 0; background: #35c46f; transform-origin: 0 50%; } #check .meter u { position: absolute; top: 0; bottom: 0; width: 4px; background: #fff; }
+#check .who small { display: block; white-space: pre-line; line-height: 1.25; font-size: 21px; color: #c9cdf0; }
+#check h2 { position: absolute; left: 0; right: 0; top: 60px; text-align: center; font-weight: 400; font-size: 76px; color: #e9b44c; }
+#check .panel { position: absolute; left: 260px; right: 260px; bottom: 46px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 60px; padding: 26px 40px 30px; border-radius: 34px; background: rgba(8,10,24,.9); border: 4px solid #e9b44c; }
+#check label { display: grid; grid-template-columns: 1fr auto; font-size: 28px; gap: 4px; } #check input { grid-column: 1 / 3; width: 100%; height: 34px; accent-color: #e9b44c; }
+#check .foot { grid-column: 1 / 3; display: flex; justify-content: space-between; align-items: center; font-size: 25px; color: #c9cdf0; }
+#check button { font: inherit; color: #0b0d1c; background: #e9b44c; border: 0; border-radius: 14px; padding: 10px 24px 12px; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { #heist .cctv .rec::before, #heist .cctv .roll { animation: none; } }

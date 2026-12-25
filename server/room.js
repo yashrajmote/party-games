@@ -40,7 +40,7 @@ export class Room {
   }
 
   // Join as a new player, or come back as the same one if the token matches.
-  join({ code, name, token }) {
+  join({ code, name, token, bot = false }) {
     const returning = this.byToken(token);
     if (returning) {
       returning.connected = true;
@@ -64,6 +64,7 @@ export class Room {
       ready: false,
       connected: true,
       host: false,
+      bot, // a pretend player, steered by the TV during games
       ping: null,
       held: new Set(),
       faces: {}, // expression -> image bytes, kept only in memory
@@ -91,13 +92,17 @@ export class Room {
 
   // The host is the first connected player. They get the Start button.
   pickHost() {
-    const current = [...this.players.values()].find((p) => p.host && p.connected);
+    const people = [...this.players.values()].filter((p) => p.connected && !p.bot);
+    const current = people.find((p) => p.host);
     if (current) return current;
     for (const p of this.players.values()) p.host = false;
-    const next = [...this.players.values()].find((p) => p.connected);
+    const [next] = people;
     if (next) next.host = true;
     return next ?? null;
   }
+
+  // Everyone who is here and has finished choosing a face.
+  readyPlayers() { return [...this.players.values()].filter((p) => p.connected && p.ready); }
 
   dropOneAbsent() {
     const absent = [...this.players.values()].find((p) => !p.connected);
@@ -127,6 +132,7 @@ export class Room {
     if (!p || !hair) return false;
     if (HAIR_STYLES.some((h) => h.id === hair.style)) p.hair.style = hair.style;
     if (HAIR_COLORS.some((h) => h.id === hair.color)) p.hair.color = hair.color;
+    if (typeof hair.glasses === 'boolean') p.hair.glasses = hair.glasses; // not set: the TV decides from the photo
     return true;
   }
 
@@ -150,7 +156,7 @@ export class Room {
   publicPlayers() {
     return [...this.players.values()].map((p) => ({
       id: p.id, name: p.name, color: p.color, hair: { ...p.hair }, ready: p.ready,
-      connected: p.connected, host: p.host, ping: p.ping, faces: Object.keys(p.faces),
+      connected: p.connected, host: p.host, bot: p.bot, ping: p.ping, faces: Object.keys(p.faces),
     }));
   }
 }

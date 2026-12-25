@@ -1,77 +1,87 @@
-// A player's big toy head: skull, ears, photo face, hair and reactions.
+// A player's head: the sculpted face, eyes, brows, hair, glasses and reactions.
 import * as THREE from 'three';
 import { HAIR_COLORS } from '/shared/options.js';
-import { mergeByMaterial, vinyl } from '../engine/stage.js';
-import { DEFAULT_SPOTS, skullFront, skullGeometry } from './faceMesh.js';
-import { buildHair } from './hair.js';
+import { buildEyes } from './eyes.js';
+import { buildFace } from './faceMesh.js';
+import { buildFuzz } from './fuzz.js';
+import { buildGlasses } from './glasses.js';
+import { buildHair, paintScalp } from './hair.js';
 import { Reactions } from './reactions.js';
+import { skinMaterial } from './skin.js';
 
-const SURFACE = { roughness: 0.46, clearcoat: 0.32, clearcoatRoughness: 0.35 };
+// The game lowers these, because heads are small on the TV: simpler hair, and simple shapes that cast the shadow
+// on the floor instead of every single strand.
+export const quality = { hair: 1, realShadows: true };
+
+// Invisible, but the sun still sees them.
+const blob = new THREE.SphereGeometry(1, 16, 12), unseen = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+unseen.userData.keep = true;
+function shadowOf(mesh, front) {
+  if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+  const { min, max } = mesh.geometry.boundingBox, z = Math.min(max.z, front), m = new THREE.Mesh(blob, unseen);
+  m.position.set((min.x + max.x) / 2, (min.y + max.y) / 2, (min.z + z) / 2);
+  m.scale.set((max.x - min.x) * 0.44, (max.y - min.y) * 0.45, (z - min.z) * 0.42); // a little smaller, so it never darkens the face
+  m.castShadow = true;
+  return m;
+}
+
+// Shown until the player's photo arrives: a plain toy face, made once and shared by everyone.
+let plain;
+const plainFace = () => (plain ??= Object.assign(buildFace(null, null, { size: 512 }), { shared: true }));
+
+// Throws away a part's memory, unless other heads still use it.
+function free(object) {
+  object?.removeFromParent();
+  object?.traverse((o) => { if (o.isMesh) { if (o.geometry !== blob) o.geometry.dispose(); if (!o.material.userData.keep) o.material.dispose(); } });
+}
 
 export class Head {
   constructor(color, effects) {
     this.color = color;
     this.group = new THREE.Group();
-    this.faces = {}; // expression -> { mesh, data }
-    this.skin = vinyl('#ffd08a', SURFACE);
-    this.width = 0.6;
-    this.hairKey = '';
-    this.buildSkull();
-    this.addCartoonFace();
+    this.faces = {}; // expression -> { group, skin, data }
+    this.hairStyle = { style: 'short', color: 'brown' };
+    this.standIn = this.makeFace(plainFace());
+    this.group.add(this.standIn.group);
     this.reactions = new Reactions(this.group, effects);
   }
 
-  buildSkull() {
-    this.skull?.removeFromParent();
-    const g = this.skull = new THREE.Group();
-    g.add(new THREE.Mesh(skullGeometry(this.width), this.skin));
-    for (const s of [-1, 1]) {
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), this.skin);
-      ear.position.set(s * this.width * 0.99, -0.06, -0.02);
-      ear.scale.set(0.07, 0.14, 0.1);
-      ear.rotation.set(0, s * -0.35, s * -0.12);
-      g.add(ear);
-    }
-    mergeByMaterial(g);
-    this.group.add(g);
+  get hairHex() { return HAIR_COLORS.find((c) => c.id === this.hairStyle.color)?.hex ?? '#6f4326'; }
+  get data() { return (this.faces.normal ?? this.standIn).data; }
+
+  makeFace(data) {
+    const group = new THREE.Group();
+    // Stand-in heads share a shape, but each needs its own hairline.
+    const geometry = data.shared ? data.geometry.clone() : data.geometry;
+    const skin = new THREE.Mesh(geometry, skinMaterial(data));
+    skin.castShadow = quality.realShadows; skin.receiveShadow = true;
+    group.add(skin);
+    if (!quality.realShadows) group.add(shadowOf(skin, 0.4));
+    if (data.balls.length) group.add(buildEyes(data.balls, data.eyes));
+    const face = { group, skin, data };
+    this.dress(face);
+    return face;
   }
 
-  // Shown until the player's photo arrives.
-  addCartoonFace() {
-    const g = this.cartoon = new THREE.Group();
-    const ink = vinyl('#1f1d2b');
-    for (const x of [-0.19, 0.19]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 16), ink);
-      eye.position.set(x, 0.05, skullFront(x, 0.05, 0.6) - 0.02);
-      eye.scale.set(0.06, 0.1, 0.05);
-      g.add(eye);
-    }
-    const smile = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 10, 24, Math.PI), ink);
-    smile.rotation.z = Math.PI;
-    smile.position.set(0, -0.22, skullFront(0, -0.28, 0.6) + 0.005);
-    g.add(smile);
-    mergeByMaterial(g, { shadows: false });
-    this.group.add(g);
+  // Hairline, brows, lashes and beard follow the chosen hair.
+  dress(face) {
+    if (face.fuzz) free(face.fuzz);
+    face.fuzz = face.data.balls.length ? buildFuzz(face.data, this.hairHex) : null;
+    if (face.fuzz) face.group.add(face.fuzz);
+    paintScalp(face.skin.geometry, this.hairStyle.style);
+    face.skin.material.userData.hair.value.set(this.hairHex);
+  }
+
+  drop(face) {
+    free(face.group);
+    if (!face.data.shared) face.data.freeSkin();
   }
 
   setFace(expression, data) {
-    const old = this.faces[expression];
-    if (old) { old.mesh.removeFromParent(); old.mesh.geometry.dispose(); old.mesh.material.map.dispose(); old.mesh.material.dispose(); }
-    const material = new THREE.MeshPhysicalMaterial({ map: data.texture, ...SURFACE });
-    const mesh = new THREE.Mesh(data.geometry, material);
-    mesh.receiveShadow = true;
-    this.group.add(mesh);
-    this.faces[expression] = { mesh, data };
-    if (expression === 'normal') {
-      this.skin.color.set(data.skin);
-      if (Math.abs(data.width - this.width) > 0.001) {
-        this.width = data.width;
-        this.buildSkull();
-        this.hairKey = '';
-        if (this.hair) this.setHair(this.hairStyle);
-      }
-      this.cartoon.visible = false;
-    }
+    if (this.faces[expression]) this.drop(this.faces[expression]);
+    this.faces[expression] = this.makeFace(data);
+    this.group.add(this.faces[expression].group);
+    if (expression === 'normal') { this.growHair(); this.wearGlasses(); }
     this.show(this.showing ?? 'normal');
   }
 
@@ -79,48 +89,75 @@ export class Head {
   keepFaces(list) {
     for (const [name, face] of Object.entries(this.faces)) {
       if (list.includes(name)) continue;
-      face.mesh.removeFromParent(); face.mesh.geometry.dispose(); face.mesh.material.map.dispose(); face.mesh.material.dispose();
+      this.drop(face);
       delete this.faces[name];
+      if (name === 'normal') { this.growHair(); this.wearGlasses(); }
     }
     this.show(this.showing ?? 'normal');
   }
 
-  setHair(style) {
-    this.hairStyle = style;
-    const key = `${style.style}|${style.color}`;
-    if (key === this.hairKey) return false;
-    this.hairKey = key;
-    this.hair?.removeFromParent();
-    const hex = HAIR_COLORS.find((c) => c.id === style.color)?.hex ?? '#6f4326';
-    this.hair = buildHair(style.style, hex, this.color, this.width);
-    this.group.add(this.hair);
+  // Returns true if something changed.
+  setHair(look) {
+    const before = this.hairStyle;
+    if (this.hair && before.style === look.style && before.color === look.color && before.glasses === look.glasses) return false;
+    this.hairStyle = look;
+    if (!this.hair || before.style !== look.style || before.color !== look.color) {
+      this.growHair();
+      for (const face of [this.standIn, ...Object.values(this.faces)]) this.dress(face);
+    }
+    this.wearGlasses();
     return true;
+  }
+
+  growHair() {
+    free(this.hair);
+    this.hair = buildHair(this.hairStyle.style, this.hairHex, this.color, this.data.skull, quality.hair);
+    const locks = this.hair.children.find((m) => m.userData.locks);
+    if (locks && !quality.realShadows) { locks.castShadow = false; locks.receiveShadow = false; this.hair.add(shadowOf(locks, 0.1)); }
+    this.group.add(this.hair);
+  }
+
+  // Glasses go on by themselves if the photo has them, unless the player chose otherwise.
+  wearGlasses() {
+    free(this.glasses);
+    this.glasses = null;
+    if (!(this.hairStyle.glasses ?? this.data.glasses) || !this.data.balls.length) return;
+    this.glasses = buildGlasses(this.data);
+    this.group.add(this.glasses);
   }
 
   show(expression) {
     this.showing = this.faces[expression] ? expression : 'normal';
-    for (const [name, f] of Object.entries(this.faces)) f.mesh.visible = name === this.showing;
+    for (const [name, f] of Object.entries(this.faces)) f.group.visible = name === this.showing;
+    this.standIn.group.visible = !this.faces.normal;
   }
 
   react(kind, seconds = 2) {
     const ownPhoto = Boolean(this.faces[kind]);
     this.show(kind);
-    const face = this.faces[this.showing];
-    this.cartoon.visible = false;
-    this.reactions.play(kind, seconds, {
-      ownPhoto, width: this.width, spots: face?.data.spots ?? DEFAULT_SPOTS(this.width), skin: this.skin.color.getStyle(),
-    });
+    const data = this.faces[this.showing]?.data ?? this.standIn.data;
+    // Cartoon eyes pop right through glasses, so take them off for a moment.
+    if (this.glasses) this.glasses.visible = ownPhoto || kind === 'angry';
+    this.reactions.play(kind, seconds, { ownPhoto, width: data.width, spots: data.spots, skin: data.skin });
   }
 
   update(dt) {
     if (!this.reactions.update(dt)) return;
     this.show('normal');
-    this.cartoon.visible = !this.faces.normal;
+    if (this.glasses) this.glasses.visible = true;
+  }
+
+  // Stands still for a picture: no cartoon parts, just the face. Returns a function that puts everything back.
+  pose(expression = 'normal') {
+    const face = this.faces[expression] ?? this.faces.normal ?? this.standIn, before = this.group.children.map((o) => [o, o.visible]);
+    for (const [o] of before) o.visible = o === face.group || o === this.hair || o === this.glasses;
+    return () => { for (const [o, visible] of before) o.visible = visible; };
   }
 
   dispose() {
     this.reactions.stop(true);
     this.group.removeFromParent();
-    this.group.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.map?.dispose(); } });
+    for (const face of [this.standIn, ...Object.values(this.faces)]) this.drop(face);
+    free(this.hair); free(this.glasses);
   }
 }

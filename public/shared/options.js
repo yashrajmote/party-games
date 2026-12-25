@@ -9,8 +9,11 @@ export const PLAYER_COLORS = [
 
 export const HAIR_STYLES = [
   { id: 'short', label: 'Short' },
+  { id: 'buzz', label: 'Buzz' },
+  { id: 'messy', label: 'Swept' },
   { id: 'spiky', label: 'Spiky' },
   { id: 'curly', label: 'Curly' },
+  { id: 'shag', label: 'Long curls' },
   { id: 'bob', label: 'Bob' },
   { id: 'long', label: 'Long' },
   { id: 'ponytail', label: 'Ponytail' },
