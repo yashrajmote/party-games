@@ -32,8 +32,8 @@ const tags = createTags({ box: $('#tags'), stage, lobby });
 const hud = createHud($('#hud'));
 // Each game is loaded when you start it, so a mistake in one game can't break the lobby or the others.
 const GAMES = {
-  boats: { title: 'Bumper Boats', load: async () => (await import('./games/bumper-boats/game.js')).createBumperBoats },
-  race: { title: 'Boat Race', load: async () => (await import('./games/boat-race/game.js')).createBoatRace },
+  boats: { title: 'Fight', load: async () => (await import('./games/bumper-boats/game.js')).createBumperBoats },
+  race: { title: 'Race', load: async () => (await import('./games/boat-race/game.js')).createBoatRace },
   heist: { title: 'Laser Heist', load: async () => (await import('./games/laser-heist/game.js')).createLaserHeist },
   check: { title: 'Phone check', load: async () => (await import('./games/laser-heist/phone-check.js')).createPhoneCheck },
 };
@@ -110,7 +110,7 @@ async function change(next) {
     let broken = false;
     return hud.wipe(GAMES[next].title, async () => {
       if (game) { game.dispose(); game = playing = null; hud.clear(); } else lobby.hide();
-      tags.setMode('game'); $('#card').hidden = true;
+      tags.setMode('game'); lobbyPanels(false);
       try {
         const make = await GAMES[next].load();
         game = make({ stage, physics, effects, sound, hud, send, players: lobby.players });
@@ -119,7 +119,7 @@ async function change(next) {
       } catch (e) { // go back to the lobby instead of showing an empty screen
         console.error(e); report(String(e?.stack ?? e));
         try { game?.dispose(); } catch { /* it never got far enough */ }
-        game = playing = null; hud.clear(); $('#card').hidden = false; tags.setMode('lobby'); lobby.show();
+        game = playing = null; hud.clear(); lobbyPanels(true); tags.setMode('lobby'); lobby.show();
         broken = true;
         ask('lobby');
       }
@@ -130,16 +130,31 @@ async function change(next) {
     });
   }
   if (game) {
-    await hud.wipe('Lobby', () => { game.dispose(); game = playing = null; hud.clear(); $('#card').hidden = false; tags.setMode(next); lobby.show(); });
+    await hud.wipe('Lobby', () => { game.dispose(); game = playing = null; hud.clear(); lobbyPanels(true); tags.setMode(next); lobby.show(); });
   }
-  if (!game) tags.setMode(next);
+  if (!game) { tags.setMode(next); $('#picker').hidden = next === 'test'; } // the test screen needs that space
   return undefined;
 }
 
+// ---------- The game selector in the lobby ----------
+const PICKS = ['boats', 'race', 'heist'];
+let picked = 'boats';
+function lobbyPanels(show) { $('#card').hidden = $('#picker').hidden = !show; }
+function drawPicker() {
+  const ready = [...lobby.players.values()].filter((p) => p.info.connected && p.info.ready).length;
+  for (const b of document.querySelectorAll('#picker [data-game]')) b.setAttribute('aria-pressed', b.dataset.game === picked);
+  $('#go').disabled = ready < 2;
+  $('#go').textContent = ready < 2 ? 'Waiting for 2 players' : `Start ${GAMES[picked].title}`;
+}
+function choose(next) { picked = next; drawPicker(); socket.emit('pick', next); }
+for (const b of document.querySelectorAll('#picker [data-game]')) b.onclick = () => choose(b.dataset.game);
+
 // ---------- Server ----------
 const socket = io({ auth: { role: 'tv' } });
-socket.on('room', ({ code, address, mode }) => {
+socket.on('room', ({ code, address, mode, picked: was }) => {
   say('');
+  picked = was ?? picked;
+  drawPicker();
   $('#code').textContent = code;
   $('#address').textContent = address.replace('http://', '').replace(/\?.*/, '');
   $('#qr').src = `/qr.svg?${Date.now()}`;
@@ -161,7 +176,9 @@ socket.on('players', (list) => {
   const here = list.filter((p) => p.connected).length;
   $('#count').textContent = here ? `${here} ${here === 1 ? 'player' : 'players'} in` : 'Waiting for players';
   tags.refresh();
+  drawPicker();
 });
+socket.on('picked', (next) => { picked = next; drawPicker(); });
 socket.on('face', (face) => inLine(() => handleFace(face)));
 socket.on('button', ({ id, button, down }) => { if (game) game.button(id, button, down); else lobby.button(id, button, down); tags.lamp(id, button, down); });
 socket.on('emote', ({ id, emote }) => lobby.emote(id, emote));
@@ -193,11 +210,13 @@ $('#start').onclick = async () => {
   document.documentElement.requestFullscreen?.().catch(() => {});
 };
 const ask = (next) => socket.emit('mode', next, (res) => { if (res && !res.ok) hud.toast(res.error); });
+$('#go').onclick = () => (picked === 'heist' ? askSecure : ask)(picked);
 const askSecure = (next) => { if (!game) hud.toast('Opening a secure line for the phones...'); ask(next); };
 addEventListener('keydown', (e) => {
   if (e.key === 't' && !game) socket.emit('mode', tags.mode === 'test' ? 'lobby' : 'test');
   const free = $('#start').hidden && (!game || game.over);
-  if (e.key === ' ' && free) { e.preventDefault(); ask(playing ?? 'boats'); }
+  if (e.key === ' ' && free) { e.preventDefault(); ask(playing ?? picked); }
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !game) choose(PICKS[(PICKS.indexOf(picked) + (e.key === 'ArrowRight' ? 1 : PICKS.length - 1)) % PICKS.length]);
   if (e.key === 'b' && free) ask('boats');
   if (e.key === 'r' && free && !e.metaKey && !e.ctrlKey) ask('race'); // Command + R still reloads the page
   if (e.key === 'h' && (free || playing === 'check')) askSecure('heist');

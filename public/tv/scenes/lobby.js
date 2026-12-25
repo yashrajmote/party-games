@@ -113,7 +113,7 @@ export function createLobby({ stage, physics, effects, sound }) {
       }
       arrange();
       camera.up.set(0, 1, 0);
-      stage.view.y = 0;
+      stage.view.y = 90; // leaves room for the game selector
       stage.view.x = 215; // leaves room for the join card
       camera.position.set(0, 9, 30);
       const look = { y: 3.2 };

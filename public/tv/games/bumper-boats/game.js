@@ -46,7 +46,7 @@ export function createBumperBoats({ stage, physics, effects, sound, hud, send, p
 
   // ---------- Big 3D words ----------
   const words = {
-    title: [makeText('BUMPER', { size: 1.5, color: '#ffd12e', edge: '#e8702a' }), makeText('BOATS', { size: 1.5, color: '#ff4d5e', edge: '#9c1f4d' })],
+    title: [makeText('BOAT', { size: 1.5, color: '#ffd12e', edge: '#e8702a' }), makeText('FIGHT', { size: 1.5, color: '#ff4d5e', edge: '#9c1f4d' })],
     win: makeText('CHAMPION!', { size: 1.25, color: '#ffd12e', edge: '#e8702a' }),
   };
   const [bumperWord, boatsWord] = words.title, titleGroup = new THREE.Group();

@@ -1,7 +1,7 @@
 // The rules of the Boat Race: who finished where, and who has the most points after the last race.
 // The last race counts double, so almost everyone can still win.
 const POINTS = [10, 8, 6, 5, 4, 3, 2]; // 1st, 2nd, 3rd... everyone after that gets 1
-export const RACES = 3;
+export const RACES = 4;
 export const pointsFor = (place) => POINTS[place - 1] ?? 1;
 export const ordinal = (n) => `${n}${n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
 

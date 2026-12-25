@@ -3,7 +3,7 @@
 export const TOO_CLOSE = 0.15; // two boats lost within this many seconds is a draw
 
 // Big parties need fewer wins, or the match would go on all night.
-export const winsNeeded = (players) => (players > 8 ? 2 : 3);
+export const winsNeeded = (players) => (players > 8 ? 3 : 4);
 
 export class Match {
   constructor({ need = 3 } = {}) {

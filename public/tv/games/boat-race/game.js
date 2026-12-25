@@ -1,4 +1,4 @@
-// The Boat Race on the TV: three races, the camera, obstacles hitting people, and the podium.
+// The Boat Race on the TV: four races, the camera, obstacles hitting people, and the podium.
 // The course is made in course.js, boats move in sim.js, and points are counted in rules.js.
 import * as THREE from 'three';
 import gsap from 'gsap';
@@ -48,8 +48,8 @@ export function createBoatRace({ stage, physics, effects, sound, hud, send, play
   // ---------- Things along the way ----------
   const drifting = [];
   const place = (object, x, z, scale, y = SEA) => { object.position.set(x, y, z); object.scale.setScalar(scale); world.add(object); return object; };
-  for (let i = 0; i < 12; i++) place(makeIsland(1 + (i % 3), i + 1), -18 + i * 31, -20 - ((i * 17) % 22), 1.5 + (i % 4) * 0.3);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 16; i++) place(makeIsland(1 + (i % 3), i + 1), -18 + i * 31, -20 - ((i * 17) % 22), 1.5 + (i % 4) * 0.3);
+  for (let i = 0; i < 12; i++) {
     const x = 6 + i * 40, z = 14.5 + (i % 3) * 1.6;
     if (i % 3 === 1) { const d = place(makeDuck(), x, z, 1.2); d.rotation.y = 1.2 + i; drifting.push({ m: d, sink: 0.25 }); } else drifting.push({ m: mesh(new THREE.SphereGeometry(1, 32, 22), vinyl('#ffffff', { map: beachBall(['#ff4d5e', '#a45cff', '#2fc56d'][i % 3]) }), world, [x, SEA, z], 1.15), sink: -0.6, roll: true });
   }
@@ -97,7 +97,7 @@ export function createBoatRace({ stage, physics, effects, sound, hud, send, play
   function tell() {
     const places = Object.fromEntries(prix?.places ?? []);
     prix?.finished.forEach((id, i) => { places[id] ??= i + 1; });
-    send('game', { phase, round: prix?.race ?? 0, need: prix?.races ?? 3, playing: [...seats.keys()], alive: [...(prix?.racing ?? [])], wins: Object.fromEntries(prix?.points ?? []), places, winner: champion ?? winner });
+    send('game', { phase, round: prix?.race ?? 0, need: prix?.races ?? 4, playing: [...seats.keys()], alive: [...(prix?.racing ?? [])], wins: Object.fromEntries(prix?.points ?? []), places, winner: champion ?? winner });
     showScores();
   }
   function showScores() {
@@ -204,7 +204,7 @@ export function createBoatRace({ stage, physics, effects, sound, hud, send, play
       later(4.4, () => signs.shrink(titleGroup));
       later(fly + 2.2, () => hud.help(null));
     }
-    later(0.4, () => hud.corner(prix.last ? 'Final race: double points!' : `Race ${prix.race} of ${prix.races}`));
+    later(0.4, () => hud.corner(prix.last ? 'Double points!' : `Race ${prix.race} of ${prix.races}`));
     [3, 2, 1].forEach((n, i) => later(fly + 0.8 + i * 0.85, () => { signs.count(n, COUNT); sound.play('count'); }));
     later(fly + 3.35, () => {
       signs.count('go', COUNT); sound.play('go');

@@ -2,7 +2,7 @@
 
 3D party games on the TV, with phones as controllers.
 
-**Ready now:** the lobby, 3D bobbleheads, Bumper Boats, Boat Race and Laser Heist.
+**Ready now:** the lobby, 3D bobbleheads, Fight (bumper boats), Race (water slide) and Laser Heist.
 **Next:** Shake Tug-of-War.
 
 ## Start the party
@@ -16,12 +16,19 @@
 
 To stop, press **Control + C** in Terminal. Selfies are forgotten when you stop.
 
-## Play Bumper Boats
+## Join and pick a game
 
-Knock everyone else out of the pool. The last boat afloat wins the round. First to 3 rounds wins (2 rounds with 9 or more players).
+On the phone, each person types their name, then taps their face in the pictures (or takes a selfie).
+To change either one later, tap **Edit me**.
+
+The first person to join picks **Fight**, **Race** or **Heist** and taps **Start**. The TV's lobby shows the same choice, and you can also click it there on the Mac.
+
+## Play Fight (bumper boats)
+
+Knock everyone else out of the pool. The last boat afloat wins the round. First to 4 rounds wins (3 rounds with 9 or more players).
 
 1. Everyone joins on their phone. You need at least 2 players.
-2. The first person to join taps **Bumper Boats**. You can also press **Space** on the Mac.
+2. The first person to join taps **Fight**, then **Start Fight**. On the Mac you can press **B**.
 3. Hold **Spin** to turn. Hold **Dash** to charge up, then let go to launch.
 4. The pool deflates as the round goes on, so the middle is the safest place.
 
@@ -30,12 +37,12 @@ When a match ends, tap **Play again** or **Lobby**. To stop early, tap **End gam
 
 **If boats launch in the wrong direction,** the TV is showing the picture late. Press **]** a few times on the Mac to allow for more delay, or **[** for less. The Mac remembers it.
 
-## Play Boat Race
+## Play Race (water slide)
 
-Race down a giant water slide and dodge what's in the way. There are three races, and the most points wins.
+Race down a giant water slide and dodge what's in the way. There are four races, and the most points wins.
 The final race counts double, so almost anyone can still win.
 
-1. The first person to join taps **Boat Race**. You can also press **R** on the Mac.
+1. The first person to join taps **Race**, then **Start Race**. You can also press **R** on the Mac.
 2. Before the start, tap a button. Your boat hops, so you can find yourself.
 3. Your boat drives itself. Hold **Up** or **Down** to steer up or down the TV screen.
 4. Hit the orange arrows for a boost. Steer around rocks, poles, spinning octopuses, ducks and whirlpools.
@@ -98,7 +105,8 @@ Put them in the `friends` folder. New photos appear without a restart.
 | `Sam-shocked.jpg`, `Sam-angry.jpg`, `Sam-laughing.jpg` | Sam's real reactions (optional) |
 
 One person per photo, facing the camera, whole face visible. iPhone photos (HEIC) are fine.
-Only add friends who said yes. The file name is the name everyone sees, so use `Sam.jpg`, not `IMG_1234.jpg`.
+Only add friends who said yes. File names are never shown to players, so `IMG_1234.jpg` is fine for a normal face.
+To add reactions, the file names must match, such as `Sam.jpg` and `Sam-shocked.jpg`.
 
 For the best head: soft daylight, no flash, camera at eye level, hair off the forehead, mouth closed.
 
@@ -108,7 +116,7 @@ Look at every head up close, and choose each friend's hair and glasses.
 
 1. Start the game with `npm start`.
 2. On the Mac, open <http://localhost:3000/tv/studio.html>.
-3. Pick a friend. Drag to turn the head, scroll to zoom, double-click to make it spin again.
+3. Pick a friend (listed by file name). Drag to turn the head, scroll to zoom, double-click to make it spin again.
 4. Click **Save this look**. That friend joins the game with it from then on.
 
 Looks are saved in `friends/looks.json`. If you rename a photo, save that friend's look again.
@@ -118,13 +126,14 @@ Only this Mac can open the studio.
 
 | Key | What it does |
 |---|---|
-| Space | Start Bumper Boats, or play the same game again |
-| B | Start Bumper Boats |
-| R | Start Boat Race |
+| Space | Start the game picked in the lobby, or play the same game again |
+| ← and → | Pick a game in the lobby |
+| B | Start Fight |
+| R | Start Race |
 | H | Start Laser Heist |
 | M | Phone check: see how each phone moves, and tune Laser Heist |
 | L | Back to the lobby |
-| [ and ] | Allow for less or more TV delay (Bumper Boats) |
+| [ and ] | Allow for less or more TV delay (Fight) |
 | T | Switch between the lobby and the test screen |
 | F | Full screen |
 | X | Remove players who have left |
@@ -138,8 +147,8 @@ Open a second Terminal tab (Command + T), go to this folder again, then:
 - `npm run bots -- 6 --careful` adds 6 who never slip up in Laser Heist (`--clumsy` does the opposite)
 - `npm test` runs the automatic checks
 - `npm run check-tunnel` tests the secure link for Laser Heist
-- `node test/balance.js` plays many quick rounds of Bumper Boats without pictures and shows how long they last
-- `node test/balance-race.js` does the same for Boat Race
+- `node test/balance.js` plays many quick rounds of Fight without pictures and shows how long they last
+- `node test/balance-race.js` does the same for Race
 
 Pretend players steer their own boats and do their own sneaking, so you can play with them from one phone.
 Press **Control + C** in that tab to remove them.
@@ -164,7 +173,7 @@ Press **Control + C** in that tab to remove them.
 - `server/` keeps track of players and passes messages
 - `public/tv/` is the TV page: `engine` (drawing, physics, effects), `character` (bobbleheads), `scenes`, `games`
 - `public/tv/games/` has one folder per game. Each game loads when you start it, so a mistake in one can't break the others.
-- `public/tv/boats/` has the boats that Bumper Boats and Boat Race share
+- `public/tv/boats/` has the boats that Fight and Race share
 - To change how the boats feel, edit the numbers in `FEEL` at the top of that game's `sim.js`.
 - `public/tv/games/boat-race/course.js` decides which obstacles are in a race
 - `public/tv/games/boat-race/awards.js` has the funny awards. Change the words to add your own jokes.

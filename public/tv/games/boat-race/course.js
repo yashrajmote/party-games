@@ -15,7 +15,7 @@ export function makeCourse({ seed = 1, players = 6, race = 1 } = {}) {
   const wide = 4.9 + 0.11 * players;
 
   // ---------- The order of the obstacles ----------
-  const rest = ['rocks', 'booms', 'spinner', 'ducks', 'whirl', 'gate', 'spinner', 'ducks', race > 1 ? 'booms' : 'balls'];
+  const rest = ['rocks', 'booms', 'spinner', 'ducks', 'whirl', 'gate', 'spinner', 'ducks', race > 1 ? 'booms' : 'balls', 'rocks', 'booms', 'whirl', 'gate'];
   for (let i = rest.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [rest[i], rest[j]] = [rest[j], rest[i]]; }
   for (let i = 1; i < rest.length; i++) if (rest[i] === rest[i - 1]) { const j = (i + 3) % rest.length; [rest[i], rest[j]] = [rest[j], rest[i]]; }
   const kinds = ['balls', ...rest]; // something soft first, while everyone is close together
@@ -24,7 +24,8 @@ export function makeCourse({ seed = 1, players = 6, race = 1 } = {}) {
   kinds.forEach((kind, i) => {
     sections.push({ kind, x });
     x += SECTION;
-    if (i % 3 === 2) { falls.push({ x: x + 1, drop: DROP }); x += 9; }
+    // Three waterfalls, so the river never goes below the sea.
+    if (i % 4 === 3) { falls.push({ x: x + 1, drop: DROP }); x += 9; }
   });
   const finish = x + 7, end = finish + 24;
 

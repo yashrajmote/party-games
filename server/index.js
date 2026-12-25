@@ -106,6 +106,14 @@ let tv = null; // the one TV page that runs the game
 const SECURE = { heist: { min: 2, max: 8, name: 'Laser Heist' }, check: { min: 1, max: 8, name: 'The phone check' } };
 const GAMES = ['boats', 'race', ...Object.keys(SECURE)];
 let mode = 'lobby'; // 'lobby', 'test' or one of the games
+const PICKS = ['boats', 'race', 'heist']; // the games in the lobby's selector
+let picked = 'boats';
+function pick(next) {
+  if (!PICKS.includes(next)) return;
+  picked = next;
+  tv?.emit('picked', picked);
+  sendPhones();
+}
 let game = null; // what the TV last said about the game being played
 let tvHealth = {}; // frame rate and problems, reported by the TV page
 
@@ -120,7 +128,7 @@ function sendPhones() {
   const players = room.publicPlayers();
   for (const s of phones()) {
     const me = players.find((p) => p.id === s.data.playerId);
-    if (me) s.emit('you', { ...me, mode, tv: Boolean(tv), canStart: room.readyPlayers().length >= 2, game: myGame(me.id), door: doorLink(me) });
+    if (me) s.emit('you', { ...me, mode, picked, tv: Boolean(tv), canStart: room.readyPlayers().length >= 2, game: myGame(me.id), door: doorLink(me) });
   }
 }
 
@@ -153,6 +161,7 @@ async function setMode(next) {
   } else sendHome();
   mode = next;
   game = null;
+  if (PICKS.includes(next)) { picked = next; tv?.emit('picked', picked); }
   tv?.emit('mode', mode);
   sendPlayers();
   return { ok: true };
@@ -228,7 +237,7 @@ function connectTv(socket) {
   if (GAMES.includes(mode)) mode = 'lobby'; // a reloaded TV page starts again from the lobby
   sendHome();
   game = null;
-  socket.emit('room', { code: room.code, address: joinAddress(), mode });
+  socket.emit('room', { code: room.code, address: joinAddress(), mode, picked });
   sendPlayers();
   for (const p of room.players.values()) for (const e of Object.keys(p.faces)) sendFace(p.id, e);
 
@@ -238,6 +247,7 @@ function connectTv(socket) {
     phoneOf(id)?.emit('preview', { expression, image, found: Boolean(found), hairGuess, glasses: Boolean(glasses) });
   });
   listen(socket, 'mode', async (next, reply) => reply(await setMode(next)));
+  listen(socket, 'pick', pick);
   // What the phones on the secure page should show, and who is there already.
   listen(socket, 'cue', ({ to = null, ...cue }) => door.send(to, cue));
   listen(socket, 'who-is-here', () => { for (const id of door.ids()) socket.emit('heist', { id, type: 'arrive' }); });
@@ -281,7 +291,7 @@ function connectPhone(socket) {
     socket.data.playerId = player.id;
     if (old && old !== socket) { old.data.playerId = null; old.emit('replaced'); old.disconnect(true); }
     cb({
-      ok: true, token: player.token, returning: result.returning,
+      ok: true, token: player.token, returning: result.returning, room: room.code,
       player: room.publicPlayers().find((p) => p.id === player.id),
     });
     console.log(`${player.name} ${result.returning ? 'came back' : 'joined'}`);
@@ -293,7 +303,7 @@ function connectPhone(socket) {
     if (!me() || !EXPRESSIONS.includes(expression)) return cb({ ok: false, error: 'Please join again.' });
     if (!isImage(bytes)) return cb({ ok: false, error: 'That photo could not be read. Try another.' });
     if (!tv) return cb({ ok: false, error: 'The TV page is not open yet. Open it on the Mac first.' });
-    if (expression === 'normal') me().faces = {}; // a new face replaces the old set
+    if (expression === 'normal') { me().faces = {}; delete me().hair.glasses; } // a new face replaces the old set
     room.setFace(me().id, expression, bytes);
     sendPlayers();
     sendFace(me().id, expression);
@@ -312,6 +322,7 @@ function connectPhone(socket) {
       }
       if (!faces.normal || !room.players.has(id)) return cb({ ok: false, error: 'No photo found for that name.' });
       room.players.get(id).faces = faces;
+      delete room.players.get(id).hair.glasses;
       const look = await friends.look(name);
       if (look) room.setHair(id, look);
       sendPlayers();
@@ -334,6 +345,7 @@ function connectPhone(socket) {
   listen(socket, 'emote', (emote) => {
     if (me() && EMOTES.some((e) => e.id === emote)) tv?.emit('emote', { id: me().id, emote });
   });
+  listen(socket, 'pick', (next) => { if (me()?.host) pick(next); });
   listen(socket, 'mode', async (next, reply) => reply(me()?.host ? await setMode(next) : { ok: false, error: 'Only the host can do that.' }));
 
   listen(socket, 'leave', () => {

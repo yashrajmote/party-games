@@ -40,7 +40,7 @@ describe('rules', () => {
     assert.notEqual(m.check(2).winner, 'a');
   });
 
-  test('big parties need fewer wins', () => { assert.equal(winsNeeded(6), 3); assert.equal(winsNeeded(16), 2); });
+  test('big parties need fewer wins', () => { assert.equal(winsNeeded(6), 4); assert.equal(winsNeeded(16), 3); });
 });
 
 describe('boats with real physics', () => {

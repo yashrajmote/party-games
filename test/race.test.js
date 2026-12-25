@@ -19,14 +19,15 @@ test('points go down with every place, and everyone gets at least 1', () => {
 });
 
 test('three races are added up, and the last one counts double', () => {
-  const prix = new GrandPrix();
+  const prix = new GrandPrix({ races: 3 });
   for (const order of [['a', 'b', 'c'], ['b', 'a', 'c'], ['b', 'c', 'a']]) {
     assert.equal(prix.last, false);
     prix.startRace(['a', 'b', 'c']);
     order.forEach((id, i) => assert.equal(prix.finish(id), i + 1));
     prix.end(order);
   }
-  assert.equal(prix.race, RACES);
+  assert.equal(prix.race, 3);
+  assert.equal(RACES, 4);
   assert.equal(prix.last, true);
   assert.deepEqual(prix.standings().map((s) => [s.id, s.points]), [['b', 38], ['a', 30], ['c', 28]]);
 });
@@ -67,7 +68,7 @@ for (const [n, seed] of [[2, 5], [6, 11], [16, 23]]) {
     const r = await playRace(people(n), { seed });
     assert.equal(r.result.length, n);
     assert.deepEqual(r.result.map((x) => x.place), people(n).map((_, i) => i + 1));
-    assert.ok(r.time > 20 && r.time < 75, `took ${r.time} seconds`);
+    assert.ok(r.time > 35 && r.time < 100, `took ${r.time} seconds`);
     assert.equal(r.escaped, 0);
     assert.equal(r.bodies, 0, 'everything is tidied up afterwards');
   });
@@ -76,12 +77,12 @@ for (const [n, seed] of [[2, 5], [6, 11], [16, 23]]) {
 test('a player who never touches the phone still reaches the finish', async () => {
   const r = await playRace(people(3), { seed: 7, pilots: false });
   assert.equal(r.result.length, 3);
-  assert.ok(r.time < 90, `took ${r.time} seconds`);
+  assert.ok(r.time < 130, `took ${r.time} seconds`);
   assert.equal(r.escaped, 0);
 });
 
 test('nobody is out of it before the last race: second place in a two-player match can still win', () => {
-  const prix = new GrandPrix();
+  const prix = new GrandPrix({ races: 3 });
   for (const order of [['a', 'b'], ['a', 'b'], ['b', 'a']]) { prix.startRace(['a', 'b']); order.forEach((id) => prix.finish(id)); prix.end(order); }
   assert.equal(prix.standings()[0].id, 'b');
 });

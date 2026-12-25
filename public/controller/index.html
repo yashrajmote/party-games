@@ -23,16 +23,17 @@
       <h2>What's your name?</h2>
       <input id="name" maxlength="12" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name">
       <button class="big" id="name-btn">Next</button>
-      <div id="friends-box" hidden>
-        <p class="or">or pick yourself</p>
-        <div id="friends"></div>
-      </div>
       <p class="error" role="alert"></p>
     </section>
 
     <section class="screen" id="s-face">
-      <h2>Show us your face</h2>
-      <p class="hint">Face the camera in good light. Include your whole face, chin to hairline.</p>
+      <h2>Choose your picture</h2>
+      <div id="friends-box" hidden>
+        <p class="hint">Tap your face.</p>
+        <div id="friends"></div>
+        <p class="or">Not there?</p>
+      </div>
+      <p class="hint">Take a selfie in good light, with your whole face showing.</p>
       <label class="big file">Take a selfie<input type="file" id="selfie" accept="image/*" capture="user"></label>
       <label class="plain file">Choose a photo<input type="file" id="library" accept="image/*"></label>
       <p class="error" role="alert"></p>
@@ -45,9 +46,10 @@
       <div id="hair-colors" class="swatches" role="group" aria-label="Hair color"></div>
       <div class="chips"><button id="glasses" aria-pressed="false">Glasses</button></div>
       <div class="row">
-        <button class="plain" id="retake">Retake</button>
-        <label class="plain file" id="shock-label"><span>Add shocked face</span><input type="file" id="shock" accept="image/*" capture="user"></label>
+        <button class="plain" id="retake">Change picture</button>
+        <button class="plain" id="rename">Change name</button>
       </div>
+      <label class="plain file" id="shock-label"><span>Add shocked face</span><input type="file" id="shock" accept="image/*" capture="user"></label>
       <button class="big" id="use">Use this</button>
       <p class="error" role="alert"></p>
     </section>
@@ -55,14 +57,17 @@
     <section class="screen" id="s-play">
       <header>
         <strong id="me"></strong>
-        <button class="plain small" id="edit">Edit look</button>
+        <button class="plain small" id="edit">Edit me</button>
         <button class="plain small" id="mode" hidden></button>
       </header>
       <p id="news" role="status"></p>
       <div id="host-row" hidden>
-        <button class="big start" data-game="boats">Bumper Boats</button>
-        <button class="big start" data-game="race">Boat Race</button>
-        <button class="big start" data-game="heist">Laser Heist</button>
+        <div id="picker" role="group" aria-label="Pick a game">
+          <button class="pick" data-game="boats"><b>Fight</b><small>bumper boats</small></button>
+          <button class="pick" data-game="race"><b>Race</b><small>water slide</small></button>
+          <button class="pick" data-game="heist"><b>Heist</b><small>laser sneak</small></button>
+        </div>
+        <button class="big" id="go">Start Fight</button>
         <button class="plain" id="to-lobby" hidden>Lobby</button>
       </div>
       <div id="emotes" role="group" aria-label="Reactions"></div>

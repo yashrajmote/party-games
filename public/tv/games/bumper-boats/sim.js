@@ -15,10 +15,10 @@ export const FEEL = {
   bounce: 0.75,
   bumpPush: 0.3, // extra shove for whoever gets hit, on top of the real bounce
   recoil: 0.12, // extra shove for whoever did the hitting
-  shrinkAt: [11, 21, 31], // seconds until the pool deflates a step
+  shrinkAt: [16, 30, 44], // seconds until the pool deflates a step
   shrinkTo: [0.8, 0.62, 0.46], // size of the pool after each step
   shrinkTime: 1.5, warning: 3,
-  currentAt: 41, // after this, the water pulls everyone to the edge
+  currentAt: 58, // after this, the water pulls everyone to the edge
   seenDelay: 0.12, // seconds between something happening and you seeing it on the TV
 };
 export const SEA = -3.6; // height of the sea below the pool

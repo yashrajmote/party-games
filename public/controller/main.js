@@ -52,26 +52,30 @@ $('#join-btn').onclick = async () => {
   code = $('#code').value.trim().toUpperCase();
   const res = await ask('check-room', { code });
   if (!res.ok) { $('#code-field').hidden = false; return showError(res.error); }
-  showFriends(res.friends);
   show('name');
   return undefined;
 };
 
 // ---------- 2. Name ----------
+// Pictures of friends, from the friends folder. Their file names are never shown.
+async function chooseFace() {
+  show('face');
+  const res = await ask('check-room', { code });
+  if (res.ok) showFriends(res.friends);
+}
 function showFriends(names) {
   $('#friends-box').hidden = names.length === 0;
-  $('#friends').replaceChildren(...names.map((name) => {
+  $('#friends').replaceChildren(...names.map((name, i) => {
     const b = document.createElement('button');
     const img = new Image();
     img.src = `/friend-photo/${encodeURIComponent(name)}?room=${encodeURIComponent(code)}`;
-    img.alt = '';
-    b.append(img, name);
+    img.alt = `Picture ${i + 1}`;
+    b.append(img);
     b.onclick = async () => {
-      if (!(await join(name))) return;
       openLook();
       const res = await ask('use-friend', { name });
-      if (!res.ok) { show('face'); showError(res.error); }
-      if (res.look) hairTouched = true; // this friend already has a saved look
+      if (!res.ok) { await chooseFace(); showError(res.error); }
+      if (res.look) hairTouched = true; // this picture already has a saved look
     };
     return b;
   }));
@@ -85,7 +89,17 @@ async function join(name) {
   return true;
 }
 $('#name-btn').onclick = async () => {
-  if (await join($('#name').value)) { document.activeElement?.blur(); show('face'); }
+  if (!me) {
+    if (await join($('#name').value)) { document.activeElement?.blur(); chooseFace(); }
+    return;
+  }
+  // Changing your name later.
+  if (!$('#name').value.trim()) { showError('Please type a name.'); return; }
+  const res = await ask('join', { token: save.read().token, code, name: $('#name').value });
+  if (!res.ok) { showError(res.error); return; }
+  setMe(res.player);
+  document.activeElement?.blur();
+  show('look');
 };
 $('#name').onkeydown = (e) => { if (e.key === 'Enter') $('#name-btn').click(); };
 
@@ -114,10 +128,10 @@ async function sendPhoto(input, expression) {
   try {
     const res = await ask('selfie', { expression, bytes: await shrinkPhoto(file) });
     if (res.ok) return;
-    if (expression === 'normal') show('face');
+    if (expression === 'normal') await chooseFace();
     showError(res.error);
   } catch {
-    if (expression === 'normal') show('face');
+    if (expression === 'normal') await chooseFace();
     showError('That photo could not be opened. Try another.');
   }
 }
@@ -184,18 +198,19 @@ $('#hair-colors').append(...HAIR_COLORS.map((h) => {
   return b;
 }));
 $('#glasses').onclick = () => sendHair({ glasses: !(me.hair.glasses ?? photoGlasses) });
-$('#retake').onclick = () => show('face');
+$('#retake').onclick = () => chooseFace();
+$('#rename').onclick = () => { $('#name').value = me.name; show('name'); };
 $('#use').onclick = () => { socket.emit('ready', true); show('play'); };
 
 // ---------- 5. Controller ----------
 // Each game can name the two buttons in its own way.
 const GAMES = {
-  boats: { name: 'Bumper Boats', pads: [['Spin', 'hold'], ['Dash', 'hold, then let go']] },
-  race: { name: 'Boat Race', pads: [['Up', 'hold to steer up the TV'], ['Down', 'hold to steer down the TV']] },
+  boats: { name: 'Fight', pads: [['Spin', 'hold'], ['Dash', 'hold, then let go']] },
+  race: { name: 'Race', pads: [['Up', 'hold to steer up the TV'], ['Down', 'hold to steer down the TV']] },
   heist: { name: 'Laser Heist', pads: [['Spin', 'hold'], ['Dash', 'hold, then let go']] },
   check: { name: 'Phone check', pads: [['Spin', 'hold'], ['Dash', 'hold, then let go']] },
 };
-$('#edit').onclick = () => show(me.faces.length ? 'look' : 'face');
+$('#edit').onclick = () => (me.faces.length ? show('look') : chooseFace());
 let sureTimer;
 $('#mode').onclick = async () => {
   if (!(me.mode in GAMES)) return socket.emit('mode', me.mode === 'test' ? 'lobby' : 'test');
@@ -206,10 +221,11 @@ $('#mode').onclick = async () => {
   sureTimer = setTimeout(() => { delete $('#mode').dataset.sure; if (me) setMe(me); }, 2500);
   return undefined;
 };
-const starters = [...document.querySelectorAll('.start')];
-for (const b of starters) b.onclick = async () => {
-  if (b.dataset.game === 'heist') $('#news').textContent = 'Opening a secure line. This takes a few seconds.';
-  const res = await ask('mode', b.dataset.game);
+const picks = [...document.querySelectorAll('.pick')];
+for (const b of picks) b.onclick = () => socket.emit('pick', b.dataset.game);
+$('#go').onclick = async () => {
+  if (me.picked === 'heist') $('#news').textContent = 'Opening a secure line. This takes a few seconds.';
+  const res = await ask('mode', me.picked);
   if (!res.ok) { $('#news').textContent = res.error; }
 };
 $('#to-lobby').onclick = () => socket.emit('mode', 'lobby');
@@ -244,8 +260,9 @@ document.addEventListener('gesturestart', (e) => e.preventDefault()); // no pinc
 document.addEventListener('dblclick', (e) => e.preventDefault());
 
 // ---------- Connection ----------
-function setMe(player) {
-  me = player;
+function setMe(news) {
+  // The reply to joining doesn't say which game is picked. The news that follows does.
+  const player = me = { picked: me?.picked ?? 'boats', ...news };
   document.documentElement.style.setProperty('--me', player.color);
   $('#me').textContent = player.name;
   if (!$('#mode').dataset.sure) $('#mode').textContent = player.mode in GAMES ? 'End game' : player.mode === 'test' ? 'Back to lobby' : 'Test screen';
@@ -254,7 +271,9 @@ function setMe(player) {
   $('#mode').hidden = !player.host || finished;
   $('#host-row').hidden = !player.host || !(player.mode === 'lobby' || finished);
   $('#to-lobby').hidden = !finished;
-  for (const b of starters) { b.textContent = finished && b.dataset.game === player.mode ? 'Play again' : GAMES[b.dataset.game].name; b.disabled = !player.canStart; }
+  for (const b of picks) b.setAttribute('aria-pressed', b.dataset.game === player.picked);
+  $('#go').textContent = finished && player.picked === player.mode ? 'Play again' : `Start ${GAMES[player.picked].name}`;
+  $('#go').disabled = !player.canStart;
   pads.forEach((pad, i) => { const [title, hint] = (GAMES[player.mode] ?? GAMES.boats).pads[i]; pad.querySelector('b').textContent = title; pad.querySelector('small').textContent = hint; });
   $('#s-play').classList.toggle('race', player.mode === 'race');
   $('#news').textContent = newsFor(player);
@@ -262,9 +281,9 @@ function setMe(player) {
   markHair();
 }
 // One short line about what is going on, just for this player.
-function newsFor({ mode, host, canStart, game }) {
+function newsFor({ mode, host, canStart, game, picked }) {
   if (mode === 'test') return 'Test screen: press the buttons and watch the TV';
-  if (!(mode in GAMES)) return host ? (canStart ? 'Everyone in? Pick a game.' : 'You need one more player to start.') : 'Try the buttons while you wait';
+  if (!(mode in GAMES)) return host ? (canStart ? 'Everyone in? Pick a game.' : 'You need one more player to start.') : `Next up: ${GAMES[picked].name}. Try the buttons while you wait.`;
   if (mode === 'heist' || mode === 'check') return 'Moving your phone to the secure page...';
   if (!game) return 'Get ready!';
   if (game.phase === 'final') return game.won ? 'You are the champion!' : 'Good game!';
@@ -315,9 +334,10 @@ socket.on('connect', async () => {
   if (token) {
     const res = await ask('join', { token, code });
     if (res.ok && res.returning) {
+      code = res.room;
       setMe(res.player);
       // Come back to where you were. After a full reload, skip finished steps.
-      if (!screen || screen === 'join') show(res.player.ready ? 'play' : 'face');
+      if (!screen || screen === 'join') { if (res.player.ready) show('play'); else chooseFace(); }
       return;
     }
     save.write({});
