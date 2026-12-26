@@ -57,6 +57,7 @@ On the podium, everyone who raced gets a funny award, such as "Most octopus hugs
 
 Creep through the museum with your phone held flat like a tray. Move gently and your thief moves forward. Jolt it and the alarm goes off.
 It has six scenes and takes about 5 minutes if nobody slips. It works best with 5 to 8 players, and 2 is the minimum.
+The TV tells the story of the stolen diamond first, then shows how to play while the phones ring. The corner of the screen always says what to do now.
 
 **This game needs the internet.** iPhones only share movement with secure pages, so the Mac opens a private link with ngrok while you play, and closes it afterward. Photos, names and the room code never go through it.
 

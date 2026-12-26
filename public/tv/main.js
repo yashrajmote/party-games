@@ -108,6 +108,7 @@ async function change(next) {
   if (next in GAMES && next === playing) return game.over ? hud.wipe('Rematch!', () => game.rematch()) : undefined;
   if (next in GAMES) {
     let broken = false;
+    $('#frame').classList.toggle('midnight', next === 'heist'); // the heist opens on a night-time curtain
     return hud.wipe(GAMES[next].title, async () => {
       if (game) { game.dispose(); game = playing = null; hud.clear(); } else lobby.hide();
       tags.setMode('game'); lobbyPanels(false);

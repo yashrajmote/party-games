@@ -158,11 +158,14 @@ export function createScreen(frame, canvas) {
         gsap.fromTo(flash, { opacity: 0 }, { opacity: 0.85, duration: 0.08, delay: delay + 0.5, yoyo: true, repeat: 1 });
       });
       const stamp = el('div', 'stamp', mugs, heading);
-      gsap.fromTo(stamp, { scale: 4, opacity: 0, rotation: -28 }, { scale: 1, opacity: 1, rotation: -11, duration: 0.3, delay: 0.9 + list.length * 0.16, ease: 'power4.in' });
+      const slam = 0.9 + list.length * 0.16; // it lands in the middle, then moves aside so the faces can be seen
+      gsap.fromTo(stamp, { scale: 4, opacity: 0, rotation: -28, left: '50%', top: '46%' }, { scale: 1, opacity: 1, rotation: -11, duration: 0.3, delay: slam, ease: 'power4.in' });
+      gsap.to(stamp, { scale: 0.42, rotation: 9, left: '87%', top: '10%', duration: 0.55, delay: slam + 1.1, ease: 'power3.inOut' });
     },
     // Tomorrow's front page. rows: [{ name, color, picture, note }]
     newspaper(rows) {
       paper.hidden = !rows;
+      frame.classList.toggle('printed', Boolean(rows)); // name tags would float over the front page
       if (!rows) return;
       paper.classList.toggle('many', rows.length > 5);
       paper.replaceChildren();
@@ -175,8 +178,8 @@ export function createScreen(frame, canvas) {
       gsap.from(list.children, { opacity: 0, x: -40, duration: 0.4, stagger: 0.12, delay: 1 });
     },
     dark(on, seconds = 0.4) { gsap.killTweensOf(shade); if (!seconds) gsap.set(shade, { opacity: on ? 1 : 0 }); else gsap.to(shade, { opacity: on ? 1 : 0, duration: seconds }); },
-    clear() { api.footage(false); api.red(false); api.hush(); api.bars(false); for (const e of hidden) e.hidden = true; storyText = null; goalKey = ''; used = 0; },
-    dispose() { clearTimeout(hush); canvas.classList.remove('footage'); frame.classList.remove('watching'); gsap.killTweensOf([shade, vesper, top, bottom, chapter, paper]); root.remove(); },
+    clear() { api.footage(false); api.red(false); api.hush(); api.bars(false); for (const e of hidden) e.hidden = true; frame.classList.remove('printed'); storyText = null; goalKey = ''; used = 0; },
+    dispose() { clearTimeout(hush); canvas.classList.remove('footage'); frame.classList.remove('watching', 'printed'); gsap.killTweensOf([shade, vesper, top, bottom, chapter, paper]); root.remove(); },
   };
   gsap.set(top, { yPercent: -100 }); gsap.set(bottom, { yPercent: 100 });
   return api;

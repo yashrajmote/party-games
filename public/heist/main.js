@@ -149,6 +149,7 @@ function sendSample(time, { movement, power, tilt, level }) {
 }
 
 // ---------- 5. What you see ----------
+const CHAPTERS = { call: 'The call', check: 'Phone check', gallery: 'I  ·  The Gallery', hall: 'II  ·  The Laser Hall', vault: 'III  ·  The Vault', escape: 'IV  ·  The Escape', lighthouse: 'V  ·  The Lighthouse' };
 const playing = () => state.phase === 'play' && !state.waiting;
 function slide() { // the bubble, or the diamond, slides toward the low side and reaches the rim at the alarm angle
   const g = motion.gravity;
@@ -179,6 +180,7 @@ function react() {
   if (step === 'tap') return;
   const { scene, phase } = state;
   $('#tray').classList.toggle('carrying', Boolean(state.carrier));
+  $('#chapter').textContent = CHAPTERS[scene] ?? '';
   $('#diamond').toggleAttribute('hidden', !state.carrier);
   $('#quit').hidden = !state.host || playing();
   if (step === 'wait') {

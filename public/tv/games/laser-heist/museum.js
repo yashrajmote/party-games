@@ -94,8 +94,9 @@ export function createMuseum({ scene, length, style = 'gallery' }) {
   });
   const mist = makeMist(group, { count: 4, gap: 5.5, z: 3, strength: escape ? 0.2 : 0.14, color: escape ? '#7a3050' : '#4a63c8' });
   const dust = makeDust(group, { to: length + 8, color: escape ? '#ff9aa8' : '#b9c8ff' });
+  const pools = [];
   if (!escape) { // moonlight lying across the floor, and a warm pool under every exhibit
-    for (const z of windows) { const pool = makePool(group, -3.4, z + 1.2, 11, 4.2, '#5f86ff', 0.5); pool.rotation.y = -0.22; }
+    for (const z of windows) { const pool = makePool(group, -3.4, z + 1.2, 11, 4.2, '#5f86ff', 0.5); pool.rotation.y = -0.22; pools.push(pool); }
     for (let i = 0; i < bays; i++) for (const s of [-1, 1]) makePool(group, s * 6.5, back + 5.2 + i * BAY, 3.6, 3.6, '#ffcf8a', 0.42);
     for (let i = 1; i < bays; i += 2) for (const s of [-1, 1]) { const b = makeBeam(group, { color: '#ffd9a0', length: 6.5, spread: 0.2, strength: 0.2, tip: 0.18 }); b.mesh.position.set(s * 6.75, 7.4, back + 5.2 + i * BAY + (s < 0 ? -0.8 : 0.8)); b.mesh.lookAt(s * 6.75, 0, b.mesh.position.z + 0.01); }
   }
@@ -166,13 +167,15 @@ export function createMuseum({ scene, length, style = 'gallery' }) {
       mist.update(time); dust.update(time);
       powered += (lasers - powered) * Math.min(1, dt * 4);
       const run = (l, y1, z1, y2, z2) => { l.laser.aim(-HALF, y1, z1, HALF, y2, z2); l.ends[0].position.set(-HALF + 0.17, y1, z1); l.ends[1].position.set(HALF - 0.17, y2, z2); };
-      for (const l of low) { l.y = 2.02 + Math.sin(time * 0.5 + l.phase) * 0.05; const tip = Math.sin(time * 0.31 + l.phase) * 0.1; run(l, l.y + tip, l.z, l.y - tip, l.z); l.laser.bright(powered); }
+      for (const l of low) { l.y = 2.02 + Math.sin(time * 0.5 + l.phase) * 0.05; const tip = Math.sin(time * 0.31 + l.phase) * 0.1; run(l, l.y + tip, l.z, l.y - tip, l.z); const close = players.some((p) => Math.abs(p.z - l.z) < 2.4); l.glow = (l.glow ?? 0.3) + ((close ? 1 : 0.3) - (l.glow ?? 0.3)) * Math.min(1, dt * 4); l.laser.bright(powered * l.glow); }
       high.forEach((h, i) => {
         const t = time * 0.35 + h.phase, y = 5.4 + Math.sin(t) * 1.7, y2 = 5.4 - Math.sin(t * 0.8 + 1) * 1.9;
         if (i % 2) run(h, y, h.z + Math.sin(t * 0.7) * 2, y2, h.z - Math.sin(t * 0.7) * 2); else run(h, 8.6, h.z + Math.cos(t) * 2, 3.1 + Math.sin(t) * 0.9, h.z);
         h.laser.bright(powered * 0.75);
       });
-      for (const s of shafts) s.power = 0.3 + Math.sin(time * 0.4 + s.mesh.position.z) * 0.05;
+      const tape = lasers < 1; // the security camera brightens everything, so strong lights would white out the faces
+      for (const p of pools) p.visible = !tape;
+      for (const s of shafts) s.power = (0.3 + Math.sin(time * 0.4 + s.mesh.position.z) * 0.05) * (tape ? 0.2 : 1);
       if (guard) {
         const red = light === 'red', g = guard.group;
         g.position.z += (focus - 4.2 - g.position.z) * Math.min(1, dt * 0.9);
@@ -188,8 +191,8 @@ export function createMuseum({ scene, length, style = 'gallery' }) {
         guard.head.rotation.x = guard.arm.rotation.x * 0.6;
         guard.head.rotation.y = red ? Math.sin(time * 5) * 0.12 : Math.sin(time * 0.8) * 0.3;
         cone.mesh.position.copy(from); cone.mesh.lookAt(aim);
-        cone.color(red ? '#ff8a7a' : '#fff0c4'); cone.power = red ? 0.95 : warned ? 0.85 : 0.6;
-        if (spot) { spot.position.copy(from); spot.target.position.copy(aim); spot.color.set(red ? '#ffb0a0' : '#fff0c4'); spot.intensity = red ? 420 : 300; spot.angle = 0.17; }
+        cone.color(red ? '#ff8a7a' : '#fff0c4'); cone.power = (red ? 0.95 : warned ? 0.85 : 0.6) * (tape ? 0.1 : 1);
+        if (spot) { spot.position.copy(from); spot.target.position.copy(aim); spot.color.set(red ? '#ffb0a0' : '#fff0c4'); spot.intensity = (red ? 420 : 300) * (tape ? 0.12 : 1); spot.angle = 0.17; }
       }
       for (const b of beacons) { const t = time * 2.1 + b.phase; b.b.mesh.lookAt(b.b.mesh.position.x + Math.cos(t) * 5, b.b.mesh.position.y - 2.2, b.b.mesh.position.z + Math.sin(t) * 5); }
       if (doorRight) doorRight.leaf.rotation.y = -0.07 * Math.max(0, Math.sin(time * 2.6)) ** 14; // someone is trying to get in

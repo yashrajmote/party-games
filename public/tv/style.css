@@ -64,6 +64,8 @@ html, body { height: 100%; background: #0f1030; overflow: hidden; }
 .wipe { position: absolute; inset: 0; display: none; place-content: center; clip-path: circle(var(--cover, 0%)); -webkit-mask: radial-gradient(circle, transparent var(--hole, 0%), #000 calc(var(--hole, 0%) + .1%)); mask: radial-gradient(circle, transparent var(--hole, 0%), #000 calc(var(--hole, 0%) + .1%)); }
 .wipe.one { background: var(--sun); } .wipe.two { background: var(--coral); }
 .wipe b { font-weight: 400; font-size: 170px; color: #fff; -webkit-text-stroke: 24px var(--ink); paint-order: stroke fill; }
+#frame.midnight .wipe.one { background: #04050d; } #frame.midnight .wipe.two { background: radial-gradient(circle, #232a5c, #0a0c20 70%); }
+#frame.midnight .wipe b { font: 700 180px/1.1 "Didot", "Bodoni 72", Georgia, serif; color: #e9b44c; -webkit-text-stroke-color: #04050d; }
 /* ---------- In a race ---------- */
 .note { display: block; font-size: 21px; margin-top: 3px; color: var(--sun); white-space: nowrap; }
 .board.many .note { font-size: 15px; margin-top: 1px; }
