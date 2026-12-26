@@ -205,7 +205,10 @@ export class Character {
         const up = Math.max(this.pose.arms, swing * 0.55);
         a.set(l.s * (0.36 + swing * 0.3 + up * 0.12), -0.2 + up * 0.75 + this.pose.crouch * 0.1 + beat * l.s * 0.05 * (1 + this.pose.dance * 3), 0.12 - this.pose.crouch * 0.5);
       } else a.set(l.s * 0.18, -STAND + 0.1, 0.03 + Math.cos(this.walk + l.s * 1.571) * 0.24 * this.pose.tiptoe);
-      const step = l.arm ? 0 : Math.max(0, Math.sin(this.walk + l.s * 1.571)) * 0.34 * this.pose.tiptoe; // big, careful, cartoon steps
+      const sneak = l.arm ? this.pose.sneak ?? 0 : 0; // hands held out like a burglar, pumping as they creep
+      if (sneak) { const pump = Math.sin(this.walk + l.s * 1.571); a.x *= 1 - sneak * 0.2; a.y += sneak * (0.1 - pump * 0.11); a.z += sneak * (0.34 + pump * 0.14); }
+      let step = l.arm ? 0 : Math.max(0, Math.sin(this.walk + l.s * 1.571)) * 0.34 * this.pose.tiptoe; // big, careful, cartoon steps
+      if (!l.arm && l.s > 0) step += (this.pose.lone ?? 0) * 0.34; // balancing on one leg
       a.applyQuaternion(yawQ);
       const feetOnFloor = !l.arm && !this.air;
       const x = (feetOnFloor ? this.spot.x : pos.x) + a.x, z = (feetOnFloor ? this.spot.z : pos.z) + a.z;

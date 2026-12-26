@@ -97,9 +97,10 @@ export function createLighthouse({ scene }) {
   return {
     group, lamp: gem.group.position,
     show(on) { group.visible = on; },
-    // hold goes from 0 to 1 while the crew stands still. done: the light is home.
-    update(dt, time, { hold = 0, done = false } = {}) {
+    // hold goes from 0 to 1 while the crew stands still. done: the light is home. stolen: no diamond at all.
+    update(dt, time, { hold = 0, done = false, stolen = false } = {}) {
       sea.update(time);
+      gem.group.visible = !stolen;
       const goal = done ? 1.5 : hold;
       shine += (goal - shine) * Math.min(1, dt * (done ? 1.6 : 5));
       const flicker = done ? 1 : 0.86 + Math.sin(time * 23) * 0.07 + Math.sin(time * 9.3) * 0.07;

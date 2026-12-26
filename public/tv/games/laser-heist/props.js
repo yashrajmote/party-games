@@ -81,6 +81,39 @@ export function makeMist(parent, { count = 4, width = 26, height = 3.4, gap = 5,
   return { mat, update(time) { mat.uniforms.uTime.value = time; } };
 }
 
+// ---------- A patch of light lying on the floor ----------
+export function makePool(parent, x, z, width, deep, color, strength, y = 0.045) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(width, deep).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTexture(), color, transparent: true, opacity: strength, depthWrite: false, blending: THREE.AdditiveBlending }));
+  m.position.set(x, y, z); m.renderOrder = 2;
+  parent.add(m);
+  return m;
+}
+
+// ---------- Dust drifting through the light ----------
+export function makeDust(parent, { count = 260, width = 15, height = 7, from = -6, to = 24, color = '#b9c8ff', size = 0.05 } = {}) {
+  const seeds = Array.from({ length: count }, (_, i) => [((i * 0.6180339) % 1 - 0.5) * width, ((i * 0.7548776) % 1) * height, from + ((i * 0.5698402) % 1) * (to - from)]);
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
+  const points = new THREE.Points(geo, new THREE.PointsMaterial({ map: glowTexture(), color, size, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending }));
+  points.frustumCulled = false; points.renderOrder = 6;
+  parent.add(points);
+  return {
+    update(time) {
+      const at = geo.attributes.position;
+      seeds.forEach(([x, y, z], i) => at.setXYZ(i, x + Math.sin(time * 0.21 + i) * 0.5, (y + time * 0.09 + Math.sin(time * 0.4 + i * 3) * 0.2) % height, z + Math.cos(time * 0.17 + i * 2) * 0.5));
+      at.needsUpdate = true;
+    },
+  };
+}
+
+// ---------- The little black box a laser comes out of ----------
+let emitterBits;
+export function makeEmitter(parent) {
+  emitterBits ??= { body: new THREE.BoxGeometry(0.34, 0.34, 0.42), eye: new THREE.SphereGeometry(0.09, 12, 10), black: vinyl('#14162a', { roughness: 0.35, metalness: 0.5 }), lit: new THREE.MeshBasicMaterial({ color: new THREE.Color(COLORS.red).multiplyScalar(3.4), fog: false }) };
+  const g = new THREE.Group(), box3 = new THREE.Mesh(emitterBits.body, emitterBits.black), eye = new THREE.Mesh(emitterBits.eye, emitterBits.lit);
+  eye.position.x = 0.19; g.add(box3, eye); parent.add(g);
+  return g;
+}
+
 // ---------- The diamond ----------
 export function makeDiamond(size = 0.5) {
   const g = new THREE.Group();

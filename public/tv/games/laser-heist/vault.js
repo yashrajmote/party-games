@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { mesh } from '../../engine/scenery.js';
 import { mergeByMaterial, vinyl } from '../../engine/stage.js';
-import { COLORS, makeBeam, makeDiamond, makeLaser, makeMist, shapes } from './props.js';
+import { COLORS, makeBeam, makeDiamond, makeDust, makeLaser, makeMist, makePool, shapes } from './props.js';
 
 const R = 10.5;
 export const PLINTH = 1.55; // height of the top of the pedestal
@@ -41,6 +41,8 @@ export function createVault({ scene }) {
   const shaft = makeBeam(group, { color: '#9fe9ff', length: 12, spread: 0.13, strength: 0.5, tip: 0.25 });
   shaft.mesh.position.set(0, 11, 0); shaft.mesh.lookAt(0, 0, 0);
   const mist = makeMist(group, { count: 3, gap: 4, z: 4, strength: 0.13 });
+  const dust = makeDust(group, { count: 180, width: 9, height: 8, from: -5, to: 5, color: '#bfefff' });
+  const pool = makePool(group, 0, 0, 9, 9, '#4fd8ff', 0.35, 0.02);
   const lasers = Array.from({ length: 7 }, (_, i) => ({ laser: makeLaser(group, i % 2 ? '#ff3d8b' : COLORS.red, 0.018), phase: (i / 7) * Math.PI * 2 }));
 
   return {
@@ -48,7 +50,8 @@ export function createVault({ scene }) {
     show(on) { group.visible = on; },
     // lift goes from 0 to 1
     update(dt, time, { lift = 0, moving = false } = {}) {
-      mist.update(time);
+      mist.update(time); dust.update(time);
+      pool.material.opacity = 0.3 + lift * 0.45;
       const y = PLINTH + 0.72 + lift * 3.1 + Math.sin(time * 1.6) * 0.05 * (0.4 + lift);
       diamond.group.position.y += (y - diamond.group.position.y) * Math.min(1, dt * 6);
       diamond.group.rotation.y += dt * (0.35 + lift * 1.6);

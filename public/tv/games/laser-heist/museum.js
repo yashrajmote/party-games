@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { mesh, paint } from '../../engine/scenery.js';
 import { mergeByMaterial, vinyl } from '../../engine/stage.js';
-import { COLORS, makeBeam, makeGuard, makeLaser, makeMist, makePainting, shapes } from './props.js';
+import { COLORS, makeBeam, makeDust, makeEmitter, makeGuard, makeLaser, makeMist, makePainting, makePool, shapes } from './props.js';
 
 const HALF = 8.2, TALL = 9.5, BAY = 6;
 const { ball, box } = shapes;
@@ -93,14 +93,21 @@ export function createMuseum({ scene, length, style = 'gallery' }) {
     return b;
   });
   const mist = makeMist(group, { count: 4, gap: 5.5, z: 3, strength: escape ? 0.2 : 0.14, color: escape ? '#7a3050' : '#4a63c8' });
+  const dust = makeDust(group, { to: length + 8, color: escape ? '#ff9aa8' : '#b9c8ff' });
+  if (!escape) { // moonlight lying across the floor, and a warm pool under every exhibit
+    for (const z of windows) { const pool = makePool(group, -3.4, z + 1.2, 11, 4.2, '#5f86ff', 0.5); pool.rotation.y = -0.22; }
+    for (let i = 0; i < bays; i++) for (const s of [-1, 1]) makePool(group, s * 6.5, back + 5.2 + i * BAY, 3.6, 3.6, '#ffcf8a', 0.42);
+    for (let i = 1; i < bays; i += 2) for (const s of [-1, 1]) { const b = makeBeam(group, { color: '#ffd9a0', length: 6.5, spread: 0.2, strength: 0.2, tip: 0.18 }); b.mesh.position.set(s * 6.75, 7.4, back + 5.2 + i * BAY + (s < 0 ? -0.8 : 0.8)); b.mesh.lookAt(s * 6.75, 0, b.mesh.position.z + 0.01); }
+  }
 
   // ---------- Lasers ----------
   // "Low" beams cross the path at head height, and thieves limbo under them. The rest are for show.
   const low = [], high = [];
   if (!escape) {
     const gates = style === 'gallery' ? [4.5, 10] : [4, 8.5, 13, 17.5].filter((z) => z < length - 1);
-    for (const z of gates) low.push({ z, laser: makeLaser(group), phase: z * 1.7 });
-    for (let i = 0; i < (hall ? 9 : 5); i++) high.push({ laser: makeLaser(group, i % 3 === 2 ? '#ff3d8b' : COLORS.red, 0.018), z: -5 + i * ((length + 12) / (hall ? 9 : 5)), phase: i * 1.9 });
+    const ends = () => [-1, 1].map((s) => { const e = makeEmitter(group); e.rotation.y = s < 0 ? 0 : Math.PI; return e; });
+    for (const z of gates) low.push({ z, laser: makeLaser(group), phase: z * 1.7, ends: ends() });
+    for (let i = 0; i < (hall ? 9 : 5); i++) high.push({ laser: makeLaser(group, i % 3 === 2 ? '#ff3d8b' : COLORS.red, 0.018), z: -5 + i * ((length + 12) / (hall ? 9 : 5)), phase: i * 1.9, ends: ends() });
   }
 
   // ---------- The guard on his balcony ----------
@@ -156,12 +163,13 @@ export function createMuseum({ scene, length, style = 'gallery' }) {
     useSpot(light) { spot = light; },
     // state: { focus: z of the crew, light, warned, danger: 0 to 1, lasers: 0 to 1 }
     update(dt, time, { focus = 0, light = 'green', warned = false, lasers = 1, players = [] } = {}) {
-      mist.update(time);
+      mist.update(time); dust.update(time);
       powered += (lasers - powered) * Math.min(1, dt * 4);
-      for (const l of low) { l.y = 2.02 + Math.sin(time * 0.5 + l.phase) * 0.05; l.laser.aim(-HALF, l.y + Math.sin(time * 0.31 + l.phase) * 0.1, l.z, HALF, l.y - Math.sin(time * 0.31 + l.phase) * 0.1, l.z); l.laser.bright(powered); }
+      const run = (l, y1, z1, y2, z2) => { l.laser.aim(-HALF, y1, z1, HALF, y2, z2); l.ends[0].position.set(-HALF + 0.17, y1, z1); l.ends[1].position.set(HALF - 0.17, y2, z2); };
+      for (const l of low) { l.y = 2.02 + Math.sin(time * 0.5 + l.phase) * 0.05; const tip = Math.sin(time * 0.31 + l.phase) * 0.1; run(l, l.y + tip, l.z, l.y - tip, l.z); l.laser.bright(powered); }
       high.forEach((h, i) => {
         const t = time * 0.35 + h.phase, y = 5.4 + Math.sin(t) * 1.7, y2 = 5.4 - Math.sin(t * 0.8 + 1) * 1.9;
-        if (i % 2) h.laser.aim(-HALF, y, h.z + Math.sin(t * 0.7) * 2, HALF, y2, h.z - Math.sin(t * 0.7) * 2); else h.laser.aim(-HALF, 8.6, h.z + Math.cos(t) * 2, HALF, 3.1 + Math.sin(t) * 0.9, h.z);
+        if (i % 2) run(h, y, h.z + Math.sin(t * 0.7) * 2, y2, h.z - Math.sin(t * 0.7) * 2); else run(h, 8.6, h.z + Math.cos(t) * 2, 3.1 + Math.sin(t) * 0.9, h.z);
         h.laser.bright(powered * 0.75);
       });
       for (const s of shafts) s.power = 0.3 + Math.sin(time * 0.4 + s.mesh.position.z) * 0.05;
